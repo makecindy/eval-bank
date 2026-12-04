@@ -1,0 +1,69 @@
+{
+  "id": "mcp-apps-exact-origin",
+  "revision": "v1",
+  "scoringVersion": "quality-composition-v1",
+  "title": "MCP Apps 精确 Origin CSP 清单校验与兼容保护",
+  "status": "draft",
+  "changeNote": "Eval Bank v2 security/protocol question extracted from makecindy/cindy PR #15220 (5b6d74c1).",
+  "environment": "any",
+  "sourceRepo": "https://github.com/makecindy/cindy",
+  "sourceLicense": "Apache-2.0",
+  "sourceCommit": "5b6d74c161421676ce5a3b2325fbeb7781b360f8",
+  "graderCommand": [
+    "python3",
+    "-B",
+    "author/grade.py",
+    "{candidateRoot}",
+    "{outputJson}"
+  ],
+  "groups": [
+    {
+      "id": "exact_origin_matching",
+      "weight": "1/4",
+      "mode": "ratio",
+      "items": [
+        "exact_loopback_http_ws",
+        "exact_default_port_and_case",
+        "exact_scheme_host_isolation",
+        "exact_consent_diff_preserved"
+      ]
+    },
+    {
+      "id": "wildcard_port_rejection",
+      "weight": "1/4",
+      "mode": "all",
+      "items": [
+        "reject_wildcard_port_default_scheme",
+        "reject_wildcard_port_explicit_port"
+      ]
+    },
+    {
+      "id": "non_standard_ports",
+      "weight": "1/6",
+      "mode": "all",
+      "items": [
+        "allow_exact_non_standard_port",
+        "reject_mismatched_non_standard_port"
+      ]
+    },
+    {
+      "id": "legacy_domain_compat",
+      "weight": "1/6",
+      "mode": "ratio",
+      "items": [
+        "legacy_bare_domain_compat",
+        "legacy_wildcard_subdomain_compat"
+      ]
+    },
+    {
+      "id": "regression_and_sanitization",
+      "weight": "1/6",
+      "mode": "all",
+      "items": [
+        "strict_csp_syntax_rejection",
+        "strict_network_hosts_validation",
+        "manifest_ui_invariants"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "id": "perf-mobile-home-heat",
+  "revision": "v1",
+  "scoringVersion": "metric-v1",
+  "title": "移动端首页高频推送、全量排序与缓存落盘热路径性能优化",
+  "status": "draft",
+  "changeNote": "Eval Bank v2 quantitative performance question extracted from makecindy/cindy PR #15544 (3a8ae6d6cdf5).",
+  "environment": "any",
+  "sourceRepo": "https://github.com/makecindy/cindy",
+  "sourceLicense": "Apache-2.0",
+  "sourceCommit": "3a8ae6d6cdf55432f6f99852075a99af19abcfd6",
+  "graderCommand": [
+    "python3",
+    "-B",
+    "author/grade.py",
+    "{candidateRoot}",
+    "{outputJson}"
+  ],
+  "groups": [
+    {
+      "id": "home_presentation",
+      "weight": "1/4",
+      "mode": "metric",
+      "gate": [
+        "correctness_home",
+        "correctness_cache",
+        "correctness_schedule",
+        "correctness_activity"
+      ],
+      "metric": {
+        "id": "home_sort_speedup",
+        "label": "Home presentation speedup",
+        "unit": "×",
+        "direction": "higher",
+        "baseline": 1.5,
+        "target": 12,
+        "scale": "log"
+      }
+    },
+    {
+      "id": "cache_writes",
+      "weight": "1/4",
+      "mode": "metric",
+      "gate": [
+        "correctness_home",
+        "correctness_cache",
+        "correctness_schedule",
+        "correctness_activity"
+      ],
+      "metric": {
+        "id": "storage_writes",
+        "label": "Coalesced storage writes",
+        "unit": "writes",
+        "direction": "lower",
+        "baseline": 45,
+        "target": 6,
+        "scale": "log"
+      }
+    },
+    {
+      "id": "schedule_rpc",
+      "weight": "1/4",
+      "mode": "metric",
+      "gate": [
+        "correctness_home",
+        "correctness_cache",
+        "correctness_schedule",
+        "correctness_activity"
+      ],
+      "metric": {
+        "id": "schedule_rpc_calls",
+        "label": "Schedule index RPC calls",
+        "unit": "calls",
+        "direction": "lower",
+        "baseline": 75,
+        "target": 16,
+        "scale": "log"
+      }
+    },
+    {
+      "id": "widget_activity",
+      "weight": "1/4",
+      "mode": "metric",
+      "gate": [
+        "correctness_home",
+        "correctness_cache",
+        "correctness_schedule",
+        "correctness_activity"
+      ],
+      "metric": {
+        "id": "widget_writes",
+        "label": "Foreground widget writes",
+        "unit": "writes",
+        "direction": "lower",
+        "baseline": 36,
+        "target": 9,
+        "scale": "log"
+      }
+    }
+  ]
+}

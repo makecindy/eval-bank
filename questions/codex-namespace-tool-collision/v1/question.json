@@ -1,0 +1,70 @@
+{
+  "id": "codex-namespace-tool-collision",
+  "revision": "v1",
+  "scoringVersion": "capability-ratio-v1",
+  "title": "Codex Namespace 工具重名消解与响应还原兼容",
+  "status": "draft",
+  "changeNote": "Eval Bank v2 complex root-cause question extracted from makecindy/cindy PR #14563 (793ac48b27b5).",
+  "environment": "any",
+  "sourceRepo": "https://github.com/makecindy/cindy",
+  "sourceLicense": "Apache-2.0",
+  "sourceCommit": "793ac48b27b5ca2bf648c7bf4d6f3158db324d7b",
+  "graderCommand": [
+    "python3",
+    "-B",
+    "author/grade.py",
+    "{candidateRoot}",
+    "{outputJson}"
+  ],
+  "groups": [
+    {
+      "id": "collision_disambiguation",
+      "weight": "3/10",
+      "mode": "ratio",
+      "items": [
+        "collide_roundtrip_json_sse",
+        "collide_selector_kind_and_apply_patch",
+        "collide_reservations_and_order",
+        "collide_native_schema_repair"
+      ]
+    },
+    {
+      "id": "dotted_custom_alias",
+      "weight": "1/4",
+      "mode": "ratio",
+      "items": [
+        "dotted_custom_restoration",
+        "qualified_custom_alias_restoration",
+        "sse_incremental_custom_aliases",
+        "explicit_coordinate_precedence"
+      ]
+    },
+    {
+      "id": "logical_name_guard",
+      "weight": "1/5",
+      "mode": "ratio",
+      "items": [
+        "logical_apply_patch_conflict_guard",
+        "lowered_custom_self_named_conflict"
+      ]
+    },
+    {
+      "id": "selected_self_named_scrub",
+      "weight": "3/20",
+      "mode": "ratio",
+      "items": [
+        "selected_only_scrub_scope",
+        "inline_namespace_conservative_guard"
+      ]
+    },
+    {
+      "id": "baseline_regression_guard",
+      "weight": "1/10",
+      "mode": "all",
+      "items": [
+        "baseline_non_colliding_namespace",
+        "baseline_function_arg_repair"
+      ]
+    }
+  ]
+}

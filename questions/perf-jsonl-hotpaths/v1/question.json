@@ -1,0 +1,78 @@
+{
+  "id": "perf-jsonl-hotpaths",
+  "revision": "v1",
+  "scoringVersion": "metric-v1",
+  "title": "大帧 JSONL 分帧与工具负载热路径性能优化",
+  "status": "draft",
+  "changeNote": "Eval Bank v2 quantitative performance question extracted from makecindy/cindy PR #15565 (04b6fd217d88).",
+  "environment": "any",
+  "sourceRepo": "https://github.com/makecindy/cindy",
+  "sourceLicense": "Apache-2.0",
+  "sourceCommit": "04b6fd217d88f8f613402555e1336a14036d30de",
+  "graderCommand": [
+    "python3",
+    "-B",
+    "author/grade.py",
+    "{candidateRoot}",
+    "{outputJson}"
+  ],
+  "groups": [
+    {
+      "id": "pi_framing",
+      "weight": "1/3",
+      "mode": "metric",
+      "gate": [
+        "correctness_framing",
+        "correctness_payload",
+        "small_frame_guard"
+      ],
+      "metric": {
+        "id": "pi_12mb_speedup",
+        "label": "Pi 12 MiB speedup",
+        "unit": "×",
+        "direction": "higher",
+        "baseline": 1.5,
+        "target": 12,
+        "scale": "log"
+      }
+    },
+    {
+      "id": "acp_framing",
+      "weight": "1/3",
+      "mode": "metric",
+      "gate": [
+        "correctness_framing",
+        "correctness_payload",
+        "small_frame_guard"
+      ],
+      "metric": {
+        "id": "acp_12mb_speedup",
+        "label": "ACP 12 MiB speedup",
+        "unit": "×",
+        "direction": "higher",
+        "baseline": 1.5,
+        "target": 10,
+        "scale": "log"
+      }
+    },
+    {
+      "id": "payload_parsing",
+      "weight": "1/3",
+      "mode": "metric",
+      "gate": [
+        "correctness_framing",
+        "correctness_payload",
+        "small_frame_guard"
+      ],
+      "metric": {
+        "id": "payload_speedup",
+        "label": "Payload parse speedup",
+        "unit": "×",
+        "direction": "higher",
+        "baseline": 1.5,
+        "target": 15,
+        "scale": "log"
+      }
+    }
+  ]
+}
