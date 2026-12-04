@@ -19,7 +19,7 @@
   "groups": [
     {
       "id": "quota_efficiency",
-      "weight": "1/3",
+      "weight": "1/2",
       "mode": "metric",
       "gate": [
         "gate_real_updates",
@@ -35,13 +35,13 @@
         "unit": "pts",
         "direction": "lower",
         "baseline": 50000,
-        "target": 4500,
+        "target": 200,
         "scale": "log"
       }
     },
     {
       "id": "waste_elimination",
-      "weight": "1/3",
+      "weight": "1/4",
       "mode": "metric",
       "gate": [
         "gate_real_updates",
@@ -63,7 +63,7 @@
     },
     {
       "id": "rate_limit_safety",
-      "weight": "1/3",
+      "weight": "1/4",
       "mode": "metric",
       "gate": [
         "gate_real_updates",

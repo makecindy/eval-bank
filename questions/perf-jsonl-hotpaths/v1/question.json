@@ -32,7 +32,7 @@
         "unit": "×",
         "direction": "higher",
         "baseline": 1.5,
-        "target": 12,
+        "target": 180,
         "scale": "log"
       }
     },
@@ -51,7 +51,7 @@
         "unit": "×",
         "direction": "higher",
         "baseline": 1.5,
-        "target": 10,
+        "target": 250,
         "scale": "log"
       }
     },
@@ -70,7 +70,7 @@
         "unit": "×",
         "direction": "higher",
         "baseline": 1.5,
-        "target": 15,
+        "target": 80,
         "scale": "log"
       }
     }

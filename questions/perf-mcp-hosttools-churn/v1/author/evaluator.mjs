@@ -75,8 +75,9 @@ async function runCallBatch(mod, count) {
 let schema_rebuilds = 300;
 let schema_bench_error = null;
 try {
-  sub.caller.setHostToolProviders(makeBenchProviders(sub), BENCH_OWNER);
+  // Reset BEFORE makeBenchProviders so eager schema precompilation is counted fairly instead of falsely zeroed.
   sub.sdk.resetSdkStats();
+  sub.caller.setHostToolProviders(makeBenchProviders(sub), BENCH_OWNER);
   await runCallBatch(sub, 300);
   schema_rebuilds = sub.sdk.getSdkStats().strictSchemaBuilds;
   sub.caller.clearHostToolProviders();
@@ -411,13 +412,17 @@ async function measureHeapKbPerCall(mod, calls = 200, rounds = 3) {
   }
 }
 
-async function measureInterleavedSpeedup(rounds = 5, callsPerRound = 300) {
+async function measureInterleavedSpeedup(rounds = 7, callsPerRound = 600) {
   base.caller.setHostToolProviders(makeBenchProviders(base), BENCH_OWNER);
   sub.caller.setHostToolProviders(makeBenchProviders(sub), BENCH_OWNER);
   try {
     const bCheck = await runCallBatch(base, 40);
     const sCheck = await runCallBatch(sub, 40);
     assert.equal(sCheck, bCheck, 'Call benchmark output checksum mismatch');
+    for (let w = 0; w < 2; w += 1) {
+      await runCallBatch(base, 40);
+      await runCallBatch(sub, 40);
+    }
 
     const ratios = [];
     for (let i = 0; i < rounds; i += 1) {
@@ -447,7 +452,7 @@ let call_speedup = 1;
 if (correctness_isolation && correctness_browser_and_invalidation && correctness_schema) {
   try {
     heap_alloc_kb_per_call = await measureHeapKbPerCall(sub, 200, 3);
-    call_speedup = await measureInterleavedSpeedup(5, 300);
+    call_speedup = await measureInterleavedSpeedup(7, 600);
   } catch (e) {
     errors.push('bench: ' + e.message);
   }

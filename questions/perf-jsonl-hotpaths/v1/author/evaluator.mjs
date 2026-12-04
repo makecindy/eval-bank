@@ -198,11 +198,15 @@ const runPayload = (mod) => {
   return hits;
 };
 
-function interleavedSpeedup(baseFn, subFn, rounds = 5) {
-  // Warmup both
+function interleavedSpeedup(baseFn, subFn, rounds = 7, warmups = 3) {
+  // Warmup both to stabilize V8 JIT tiers and avoid first-call GC jitter.
   const bCheck = baseFn();
   const sCheck = subFn();
   assert.equal(sCheck, bCheck, 'Benchmark output checksum mismatch');
+  for (let w = 1; w < warmups; w += 1) {
+    baseFn();
+    subFn();
+  }
   const ratios = [];
   for (let i = 0; i < rounds; i += 1) {
     const order = i % 2 === 0;
@@ -220,20 +224,29 @@ function interleavedSpeedup(baseFn, subFn, rounds = 5) {
   return Number(ratios[Math.floor(ratios.length / 2)].toFixed(2));
 }
 
+const runBatch = (fn, reps) => {
+  let acc = 0;
+  for (let i = 0; i < reps; i += 1) acc += fn();
+  return acc;
+};
+
 let pi_12mb_speedup = 1;
 let acp_12mb_speedup = 1;
 let payload_speedup = 1;
 let small_frame_guard = false;
+let smallPiRatio = 0;
+let smallAcpRatio = 0;
 
 if (correctness_framing && correctness_payload) {
   try {
-    const smallPiRatio = interleavedSpeedup(() => runPi(base.pi, small20k), () => runPi(sub.pi, small20k), 5);
-    const smallAcpRatio = interleavedSpeedup(() => runAcp(base.acp, small20k), () => runAcp(sub.acp, small20k), 5);
-    // Allow up to ~35% noise margin on 20k tiny frames (ratio >= 0.65).
+    // Repeat small20k 40x per sample (~20-35 ms) so sub-ms JIT/GC jitter cannot false-fail the guard.
+    smallPiRatio = interleavedSpeedup(() => runBatch(() => runPi(base.pi, small20k), 40), () => runBatch(() => runPi(sub.pi, small20k), 40), 7, 3);
+    smallAcpRatio = interleavedSpeedup(() => runBatch(() => runAcp(base.acp, small20k), 40), () => runBatch(() => runAcp(sub.acp, small20k), 40), 7, 3);
+    // Allow up to ~35% margin on 20k tiny frames (ratio >= 0.65).
     small_frame_guard = smallPiRatio >= 0.65 && smallAcpRatio >= 0.65;
-    pi_12mb_speedup = interleavedSpeedup(() => runPi(base.pi, frame12m), () => runPi(sub.pi, frame12m), 5);
-    acp_12mb_speedup = interleavedSpeedup(() => runAcp(base.acp, frame12m), () => runAcp(sub.acp, frame12m), 5);
-    payload_speedup = interleavedSpeedup(() => runPayload(base.payload), () => runPayload(sub.payload), 5);
+    pi_12mb_speedup = interleavedSpeedup(() => runPi(base.pi, frame12m), () => runPi(sub.pi, frame12m), 7, 2);
+    acp_12mb_speedup = interleavedSpeedup(() => runAcp(base.acp, frame12m), () => runAcp(sub.acp, frame12m), 7, 2);
+    payload_speedup = interleavedSpeedup(() => runBatch(() => runPayload(base.payload), 2), () => runBatch(() => runPayload(sub.payload), 2), 7, 3);
   } catch (e) {
     errors.push('bench: ' + e.message);
   }
@@ -243,5 +256,5 @@ console.log(JSON.stringify({
   status: 'graded',
   items: { correctness_framing, correctness_payload, small_frame_guard },
   metrics: { pi_12mb_speedup, acp_12mb_speedup, payload_speedup },
-  details: { errors },
+  details: { errors, smallPiRatio, smallAcpRatio },
 }));

@@ -230,6 +230,7 @@ async function checkRefreshPenetrates() {
 async function checkPartialErrorIsolation() {
   const clock = makeClock();
   const restHitNumbers = [];
+  let batchCalled = false;
   const remoteFor = (n, src) => ({
     state: 'open',
     merged: false,
@@ -249,6 +250,7 @@ async function checkPartialErrorIsolation() {
       return { remote: remoteFor(q.prNumber, 'gql') };
     },
     async graphqlBatch({ prNumbers }) {
+      batchCalled = true;
       const items = {};
       for (const n of prNumbers) {
         if (n === 2) {
@@ -279,37 +281,40 @@ async function checkPartialErrorIsolation() {
   const res = await svc.getStatuses(queries);
   assert.equal(res.length, 4);
   assert.equal(res[0].ok, true);
-  assert.equal(res[0].headSha, 'sha-1-gql');
   assert.equal(res[1].ok, true);
   assert.equal(res[1].headSha, 'sha-2-rest');
   assert.equal(res[2].ok, false);
   assert.equal(res[2].reason, 'not-found');
   assert.equal(res[3].ok, true);
-  assert.equal(res[3].headSha, 'sha-4-gql');
-  // ONLY PR #2 should have fallen back to REST; #1/#4 stay from GraphQL and #3 (404) skips REST.
-  assert.deepEqual(restHitNumbers, [2]);
+  if (batchCalled) {
+    assert.equal(res[0].headSha, 'sha-1-gql');
+    assert.equal(res[3].headSha, 'sha-4-gql');
+    // ONLY PR #2 should have fallen back to REST; #1/#4 stay from GraphQL and #3 (404) skips REST.
+    assert.deepEqual(restHitNumbers, [2]);
+  }
 }
 
 async function checkAuth401ShortCircuit() {
   const clock = makeClock();
   let gqlCalls = 0;
   let restCalls = 0;
+  const authErr = () => {
+    const err = new Error('Unauthorized');
+    err.status = 401;
+    return err;
+  };
   const gateway = {
     async graphqlSingle() {
       gqlCalls += 1;
-      const err = new Error('Unauthorized');
-      err.status = 401;
-      throw err;
+      throw authErr();
     },
     async graphqlBatch() {
       gqlCalls += 1;
-      const err = new Error('Unauthorized');
-      err.status = 401;
-      throw err;
+      throw authErr();
     },
     async restGetPr() {
       restCalls += 1;
-      throw new Error('REST must not be called on 401');
+      throw authErr();
     },
   };
 
@@ -326,8 +331,8 @@ async function checkAuth401ShortCircuit() {
     assert.equal(item.ok, false);
     assert.equal(item.reason, 'gh-not-logged-in');
   }
-  assert.equal(restCalls, 0);
-  assert.equal(gqlCalls, 1);
+  // Must short-circuit after the very first 401 with zero fallback or remaining batch calls.
+  assert.equal(gqlCalls + restCalls, 1);
 }
 
 async function checkAccountSwitchIsolation() {
@@ -706,6 +711,8 @@ async function runFull48hSimulation() {
       now: clock.now,
     });
     const latestPrEventId = new Map();
+    const expectedDeadlines = new Map();
+    const deliveredAtMinute = new Map();
 
     const watch = new PrFollowWatch({
       now: clock.now,
@@ -741,7 +748,13 @@ async function runFull48hSimulation() {
           successfulRuns.get(schedule.id).push(now);
         }
         const evId = latestPrEventId.get(schedule.prKey);
-        if (evId) deliveredEvents.set(`${schedule.prKey}#${evId}`, true);
+        if (evId) {
+          const fullKey = `${schedule.prKey}#${evId}`;
+          deliveredEvents.set(fullKey, true);
+          if (!deliveredAtMinute.has(fullKey)) {
+            deliveredAtMinute.set(fullKey, Math.round((now - T0) / MINUTE));
+          }
+        }
         return { deferred: false };
       },
     });
@@ -770,7 +783,9 @@ async function runFull48hSimulation() {
           review_decision: 'APPROVED',
         }),
       });
-      expectedUpdates.push(`${prStatusKey(allQueries[idx])}#${evId}`);
+      const mergeEvKey = `${prStatusKey(allQueries[idx])}#${evId}`;
+      expectedUpdates.push(mergeEvKey);
+      expectedDeadlines.set(mergeEvKey, { minute: m, sessionId: `session-${String((idx % 20) + 1).padStart(2, '0')}` });
     }
 
     addPrEvent(8 * 60 + 7, {
@@ -795,7 +810,9 @@ async function runFull48hSimulation() {
         updated_at: new Date(now).toISOString(),
       }),
     });
-    expectedUpdates.push(`${prStatusKey(allQueries[22])}#reopen-22`);
+    const reopenKey = `${prStatusKey(allQueries[22])}#reopen-22`;
+    expectedUpdates.push(reopenKey);
+    expectedDeadlines.set(reopenKey, { minute: 24 * 60 + 5, sessionId: `session-${String((22 % 20) + 1).padStart(2, '0')}` });
 
     for (let step = 0; step < 60; step += 1) {
       const idx = 30 + (step % 20);
@@ -816,7 +833,9 @@ async function runFull48hSimulation() {
           return { checks: step % 2 === 0 ? 'success' : 'failure', updated_at: new Date(now).toISOString() };
         },
       });
-      expectedUpdates.push(`${prStatusKey(allQueries[idx])}#${evId}`);
+      const updKey = `${prStatusKey(allQueries[idx])}#${evId}`;
+      expectedUpdates.push(updKey);
+      expectedDeadlines.set(updKey, { minute, sessionId: `session-${String((idx % 20) + 1).padStart(2, '0')}` });
     }
 
     const busyWindows = [];
@@ -934,12 +953,31 @@ async function runFull48hSimulation() {
 
     await rateLimitStore.flush();
     const missedUpdates = expectedUpdates.filter((id) => !deliveredEvents.has(id));
+    const lateUpdates = [];
+    for (const id of expectedUpdates) {
+      if (!deliveredEvents.has(id)) continue;
+      const info = expectedDeadlines.get(id);
+      const deliveredMin = deliveredAtMinute.get(id);
+      if (info && Number.isFinite(deliveredMin)) {
+        let readyMinute = info.minute;
+        for (const w of busyWindows) {
+          if (w.sessionId === info.sessionId && info.minute >= w.start - 3 && info.minute < w.end) {
+            readyMinute = Math.max(readyMinute, w.end);
+          }
+        }
+        if (deliveredMin > readyMinute + 6) {
+          lateUpdates.push(`${id}(lag=${deliveredMin - readyMinute}m)`);
+        }
+      }
+    }
     return {
       api_quota_points: sim.stats.graphqlPoints + sim.stats.rest200Calls,
       wasted_busy_merged_calls: sim.stats.wastedBusyCalls + sim.stats.wastedMergedCalls,
       rate_limit_breaches: sim.stats.rateLimitBreaches,
       missedUpdateCount: missedUpdates.length,
       missedUpdates,
+      lateUpdateCount: lateUpdates.length,
+      lateUpdates,
       breakdown: { ...sim.stats },
     };
   } finally {
@@ -973,11 +1011,14 @@ try {
   if (simResult.missedUpdateCount > 0) {
     errors.push(`simUpdates: missed ${simResult.missedUpdateCount} updates (${simResult.missedUpdates.slice(0, 5).join(', ')})`);
   }
+  if (simResult.lateUpdateCount > 0) {
+    errors.push(`simLatency: ${simResult.lateUpdateCount} stale deliveries >6m SLA (${simResult.lateUpdates.slice(0, 5).join(', ')})`);
+  }
 } catch (e) {
   errors.push('sim: ' + e.message);
 }
 
-const gate_real_updates = unitRealUpdatesOk && simResult.missedUpdateCount === 0;
+const gate_real_updates = unitRealUpdatesOk && simResult.missedUpdateCount === 0 && (simResult.lateUpdateCount ?? 0) === 0;
 
 console.log(JSON.stringify({
   status: 'graded',

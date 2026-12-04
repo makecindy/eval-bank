@@ -32,7 +32,7 @@
         "unit": "builds",
         "direction": "lower",
         "baseline": 300,
-        "target": 5,
+        "target": 4,
         "scale": "log"
       }
     },
@@ -51,7 +51,7 @@
         "unit": "KB/call",
         "direction": "lower",
         "baseline": 300,
-        "target": 20,
+        "target": 2,
         "scale": "log"
       }
     },
@@ -70,7 +70,7 @@
         "unit": "×",
         "direction": "higher",
         "baseline": 1.5,
-        "target": 12,
+        "target": 180,
         "scale": "log"
       }
     }

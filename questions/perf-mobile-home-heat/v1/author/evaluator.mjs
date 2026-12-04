@@ -746,10 +746,14 @@ function runHomeWorkload(homeMod, data) {
   return checksum;
 }
 
-function interleavedSpeedup(baseFn, subFn, rounds = 5) {
+function interleavedSpeedup(baseFn, subFn, rounds = 7, warmups = 3) {
   const bCheck = baseFn();
   const sCheck = subFn();
   assert.equal(sCheck, bCheck, 'Home benchmark output checksum mismatch');
+  for (let w = 1; w < warmups; w += 1) {
+    baseFn();
+    subFn();
+  }
   const ratios = [];
   for (let i = 0; i < rounds; i += 1) {
     const order = i % 2 === 0;
@@ -789,7 +793,8 @@ if (correctness_home && correctness_cache && correctness_schedule && correctness
     home_sort_speedup = interleavedSpeedup(
       () => runHomeWorkload(base.home, homeData),
       () => runHomeWorkload(sub.home, homeData),
-      5,
+      7,
+      3,
     );
     storage_writes = await measureStorageWrites(sub.cache);
     schedule_rpc_calls = await measureScheduleRpcCalls(sub.schedule);

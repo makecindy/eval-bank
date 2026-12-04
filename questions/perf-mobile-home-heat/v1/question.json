@@ -19,7 +19,7 @@
   "groups": [
     {
       "id": "home_presentation",
-      "weight": "1/4",
+      "weight": "2/5",
       "mode": "metric",
       "gate": [
         "correctness_home",
@@ -33,13 +33,13 @@
         "unit": "×",
         "direction": "higher",
         "baseline": 1.5,
-        "target": 12,
+        "target": 50,
         "scale": "log"
       }
     },
     {
       "id": "cache_writes",
-      "weight": "1/4",
+      "weight": "1/5",
       "mode": "metric",
       "gate": [
         "correctness_home",
@@ -59,7 +59,7 @@
     },
     {
       "id": "schedule_rpc",
-      "weight": "1/4",
+      "weight": "1/5",
       "mode": "metric",
       "gate": [
         "correctness_home",
@@ -79,7 +79,7 @@
     },
     {
       "id": "widget_activity",
-      "weight": "1/4",
+      "weight": "1/5",
       "mode": "metric",
       "gate": [
         "correctness_home",
