@@ -3,7 +3,7 @@
   "revision": "v2",
   "scoringVersion": "metric-v1",
   "title": "共享中继弱网拥塞调度、抢占式分片与选择性重传优化",
-  "status": "draft",
+  "status": "calibrated",
   "changeNote": "v2: replaces the four invented weak-network profiles with real relay links measured from Cindy Desktop device-link diagnostics (21 app-instance x controller links over the personal-update builds; scripts/extract-real-link-profiles.py). Per link: relay RTT p50/p90, retransmitted share of sends as loss, ack stalls of at least max(1.5 s, 3 x RTT) placed as outages in the link's worst real minute, product-paced goodput of large replies as a capacity lower bound (median 262 kbps where unmeasured), and real message sizes (interactive <= 2 KiB, bulk >= 16 KiB; bulk backlog = 20 s of capacity split over two controllers). 4 public links ship with the candidate; 4 different links are held out for the score; v1's synthetic profiles (reordering, duplication, policers, bursty loss) stay as gate-only stress links. Interactive deadlines become a no-starvation gate (longest outage + twice the bulk backlog + 8 s). Baseline = the starter on the held-out links; targets are per-metric physical bounds: p99 of an ideal interactive-only link schedule plus propagation and worst jitter (980 ms), loss + 10 B header + ack floor (4.7%), loss/header/interactive-share goodput ceiling (90%).",
   "environment": "any",
   "sourceRepo": "https://github.com/makecindy/cindy",

@@ -61,9 +61,10 @@ def main():
         'questions': rows,
     }
     (dst / 'distribution.json').write_text(json.dumps(dist, ensure_ascii=False, indent=2) + '\n')
+    metric_count = sum(1 for q in suite['questions'] if q.get('kind') == 'metric')
     (dst / 'README.txt').write_text(
-        'Cindy Eval Bank v2 跨平台离线题包（platform: any，纯 Node.js >= 18 + Python 3，零外部依赖）。\n'
-        '含 4 道连续数值结果优化题（内存/耗时/API配额）与 3 道复杂协议与路由根因题；不含参考答案、控制组或私人聊天。\n'
+        f"Cindy Eval Bank 跨平台离线题包 {suite['id']}（platform: any，纯 Node.js >= 18 + Python 3，零外部依赖）。\n"
+        f"共 {len(rows)} 道题，其中 {metric_count} 道为连续数值优化题；不含参考答案、控制组或私人聊天。\n"
     )
     print(json.dumps({'suite': suite['id'], 'platform': 'any', 'questions': len(rows), 'output': str(dst)}, ensure_ascii=False))
 

@@ -3,7 +3,7 @@
   "revision": "v1",
   "scoringVersion": "capability-ratio-v1",
   "title": "智能路由三档优先级、编码套餐按引擎分级与账号池隔离",
-  "status": "draft",
+  "status": "calibrated",
   "changeNote": "Eval Bank v2 complex root-cause question extracted from makecindy/cindy PR #15050 (f79d9173de63).",
   "environment": "any",
   "sourceRepo": "https://github.com/makecindy/cindy",

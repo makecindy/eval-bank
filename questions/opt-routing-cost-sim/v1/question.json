@@ -3,7 +3,7 @@
   "revision": "v1",
   "scoringVersion": "metric-v1",
   "title": "14 天多账号配额与 Prompt Cache 省钱路由仿真",
-  "status": "draft",
+  "status": "calibrated",
   "changeNote": "High-ceiling deterministic online cost-routing optimization question extracted from makecindy/cindy Smart Routing (model-groups/pick.ts, turnRouting.ts, provider-group/scheduler.ts, usage/turnCostCalculator.ts) and agentcompass/engine/quota-economy.mjs.",
   "environment": "any",
   "sourceRepo": "https://github.com/makecindy/cindy",

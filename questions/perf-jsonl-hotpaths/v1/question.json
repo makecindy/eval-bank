@@ -3,7 +3,7 @@
   "revision": "v1",
   "scoringVersion": "metric-v1",
   "title": "大帧 JSONL 分帧与工具负载热路径性能优化",
-  "status": "draft",
+  "status": "calibrated",
   "changeNote": "Eval Bank v2 quantitative performance question extracted from makecindy/cindy PR #15565 (04b6fd217d88).",
   "environment": "any",
   "sourceRepo": "https://github.com/makecindy/cindy",

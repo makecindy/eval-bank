@@ -1,0 +1,41 @@
+{
+  "id": "opt-device-link-delta-sync",
+  "revision": "v1",
+  "scoringVersion": "metric-v1",
+  "title": "跨设备 RPC 结构化增量同步与冷缓存调和优化",
+  "status": "calibrated",
+  "changeNote": "Eval Bank high-ceiling deterministic optimization question extracted from makecindy/cindy packages/device-link (28492cd24393).",
+  "environment": "any",
+  "sourceRepo": "https://github.com/makecindy/cindy",
+  "sourceLicense": "Apache-2.0",
+  "sourceCommit": "28492cd2439300c7e461c742091cbd85f4d157e7",
+  "graderCommand": [
+    "python3",
+    "-B",
+    "author/grade.py",
+    "{candidateRoot}",
+    "{outputJson}"
+  ],
+  "groups": [
+    {
+      "id": "wire_efficiency",
+      "weight": "1",
+      "mode": "metric",
+      "gate": [
+        "gate_exact_json_parity",
+        "gate_process_isolation",
+        "gate_reconnect_and_drift",
+        "gate_wire_sanity"
+      ],
+      "metric": {
+        "id": "total_wire_bytes",
+        "label": "Held-out 240-RPC wire bytes",
+        "unit": "B",
+        "direction": "lower",
+        "baseline": 2300000,
+        "target": 175000,
+        "scale": "log"
+      }
+    }
+  ]
+}

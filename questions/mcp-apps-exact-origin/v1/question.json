@@ -3,7 +3,7 @@
   "revision": "v1",
   "scoringVersion": "quality-composition-v1",
   "title": "MCP Apps 精确 Origin CSP 清单校验与兼容保护",
-  "status": "draft",
+  "status": "calibrated",
   "changeNote": "Eval Bank v2 security/protocol question extracted from makecindy/cindy PR #15220 (5b6d74c1).",
   "environment": "any",
   "sourceRepo": "https://github.com/makecindy/cindy",

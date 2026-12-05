@@ -3,7 +3,7 @@
   "revision": "v1",
   "scoringVersion": "capability-ratio-v1",
   "title": "Codex Namespace 工具重名消解与响应还原兼容",
-  "status": "draft",
+  "status": "calibrated",
   "changeNote": "Eval Bank v2 complex root-cause question extracted from makecindy/cindy PR #14563 (793ac48b27b5).",
   "environment": "any",
   "sourceRepo": "https://github.com/makecindy/cindy",

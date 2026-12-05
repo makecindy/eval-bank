@@ -124,5 +124,103 @@
     "importOnly": false,
     "sourceManifestSha256": "b1ef9e738204c45f31bdebeb1918e3c429e38530d39019acc04476fb85f319e0",
     "publishedRuntime": true
+  },
+  {
+    "id": "perf-jsonl-hotpaths",
+    "revision": "v1",
+    "importOnly": false,
+    "sourceManifestSha256": "a7dc5431240be54299765f3c13442e33dd436e30b2e7fdd3be8de2d6cd585806",
+    "publishedRuntime": false
+  },
+  {
+    "id": "perf-mobile-home-heat",
+    "revision": "v1",
+    "importOnly": false,
+    "sourceManifestSha256": "996df5e398158bed768b020fd53559a15fc5b7c79b582f954cf39816d1949a77",
+    "publishedRuntime": false
+  },
+  {
+    "id": "perf-mcp-hosttools-churn",
+    "revision": "v1",
+    "importOnly": false,
+    "sourceManifestSha256": "567212bac414be4cbd8b49183426cee3e877b5416abaf94b62e99e93b4d9030d",
+    "publishedRuntime": false
+  },
+  {
+    "id": "perf-github-api-budget",
+    "revision": "v1",
+    "importOnly": false,
+    "sourceManifestSha256": "c9ab6be3153ba01103c4a6c0cf087f3a3e97bc36f7241e35ac9b4895bda1fa34",
+    "publishedRuntime": false
+  },
+  {
+    "id": "mcp-apps-exact-origin",
+    "revision": "v1",
+    "importOnly": false,
+    "sourceManifestSha256": "2eccdf908066e0427482342548c426fbfa09a665c3d3f1b68b95b0d1522fda3f",
+    "publishedRuntime": false
+  },
+  {
+    "id": "codex-namespace-tool-collision",
+    "revision": "v1",
+    "importOnly": false,
+    "sourceManifestSha256": "52e9e19c635069c44beb99284bb0ebc81227f42aeede2e7cb794293a24ddb0e7",
+    "publishedRuntime": false
+  },
+  {
+    "id": "smart-routing-three-tiers",
+    "revision": "v1",
+    "importOnly": false,
+    "sourceManifestSha256": "c11fd73db735736f6de16e41729e4876bf1206e513ea5ad18f2360bb50d31142",
+    "publishedRuntime": false
+  },
+  {
+    "id": "opt-cshare-compression",
+    "revision": "v2",
+    "importOnly": false,
+    "sourceManifestSha256": "b4fab923962c6b6feee3972515899bc2cc1951978321b35183b4862543b775df",
+    "publishedRuntime": false
+  },
+  {
+    "id": "opt-device-link-delta-sync",
+    "revision": "v2",
+    "importOnly": false,
+    "sourceManifestSha256": "921256cb30c20b22263a9f0d3f4fa22b667fdd957a263da385bd0afd574c12ea",
+    "publishedRuntime": false
+  },
+  {
+    "id": "opt-relay-congestion-scheduler",
+    "revision": "v2",
+    "importOnly": false,
+    "sourceManifestSha256": "41c9d500e814b42717c6aa9eaf56e1d008fa352e85933d4f0ca962f9750c6d9a",
+    "publishedRuntime": false
+  },
+  {
+    "id": "opt-cshare-compression",
+    "revision": "v1",
+    "importOnly": false,
+    "sourceManifestSha256": "db460de8e1d2a20a96870446e1dcfb802bf8ddbec9014ad6b43eae273d43c486",
+    "publishedRuntime": false
+  },
+  {
+    "id": "opt-device-link-delta-sync",
+    "revision": "v1",
+    "importOnly": false,
+    "sourceManifestSha256": "91a08dea7bf01d48fd7d3f6bf16fdb94b845760268414cc8c3d9964cd635b60c",
+    "publishedRuntime": false
+  },
+  {
+    "id": "opt-relay-congestion-scheduler",
+    "revision": "v1",
+    "importOnly": false,
+    "sourceManifestSha256": "fcc7b19ab5554f203ad0e1d017bafd8f490ae8363cb1144ac90bc57fab0448b0",
+    "publishedRuntime": false
+  },
+  {
+    "id": "opt-routing-cost-sim",
+    "revision": "v1",
+    "importOnly": false,
+    "sourceManifestSha256": "b6e52bda733444a14edc85a826cb5d8f441864512b95aaf5040679c92c3739db",
+    "publishedRuntime": false
   }
 ]

@@ -3,7 +3,7 @@
   "revision": "v1",
   "scoringVersion": "metric-v1",
   "title": "MCP hostTools 按 provider 复用运行时与编译后严格 Schema 性能优化",
-  "status": "draft",
+  "status": "calibrated",
   "changeNote": "Eval Bank v2 quantitative performance question extracted from makecindy/cindy PR #15602 (ca8c88794cdb).",
   "environment": "any",
   "sourceRepo": "https://github.com/makecindy/cindy",

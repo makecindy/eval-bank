@@ -1,0 +1,40 @@
+{
+  "id": "opt-cshare-compression",
+  "revision": "v1",
+  "scoringVersion": "metric-v1",
+  "title": ".cshare 会话归档极限无损压缩优化",
+  "status": "calibrated",
+  "changeNote": "Eval Bank v2 high-ceiling deterministic compression question extracted from makecindy/cindy session-share export pipeline (b61c43049a9c).",
+  "environment": "any",
+  "sourceRepo": "https://github.com/makecindy/cindy",
+  "sourceLicense": "Apache-2.0",
+  "sourceCommit": "b61c43049a9c2977e2bc64f2a4a12d6d344924bd",
+  "graderCommand": [
+    "python3",
+    "-B",
+    "author/grade.py",
+    "{candidateRoot}",
+    "{outputJson}"
+  ],
+  "groups": [
+    {
+      "id": "compression_ratio",
+      "weight": "1",
+      "mode": "metric",
+      "gate": [
+        "gate_exact_lossless",
+        "gate_stateless_isolated_decode",
+        "gate_header_and_limits"
+      ],
+      "metric": {
+        "id": "archive_bytes",
+        "label": "Held-out .cshare total size",
+        "unit": "B",
+        "direction": "lower",
+        "baseline": 3500000,
+        "target": 160000,
+        "scale": "log"
+      }
+    }
+  ]
+}

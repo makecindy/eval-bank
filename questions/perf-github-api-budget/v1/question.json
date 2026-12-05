@@ -3,7 +3,7 @@
   "revision": "v1",
   "scoringVersion": "metric-v1",
   "title": "GitHub PR 状态轮询与跟进防限流优化",
-  "status": "draft",
+  "status": "calibrated",
   "changeNote": "Eval Bank v2 quantitative performance question extracted from makecindy/cindy PR #14157 (325a0d39ff60).",
   "environment": "any",
   "sourceRepo": "https://github.com/makecindy/cindy",

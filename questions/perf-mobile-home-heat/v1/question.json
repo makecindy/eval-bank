@@ -3,7 +3,7 @@
   "revision": "v1",
   "scoringVersion": "metric-v1",
   "title": "移动端首页高频推送、全量排序与缓存落盘热路径性能优化",
-  "status": "draft",
+  "status": "calibrated",
   "changeNote": "Eval Bank v2 quantitative performance question extracted from makecindy/cindy PR #15544 (3a8ae6d6cdf5).",
   "environment": "any",
   "sourceRepo": "https://github.com/makecindy/cindy",

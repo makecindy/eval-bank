@@ -3,7 +3,7 @@
   "revision": "v1",
   "scoringVersion": "metric-v1",
   "title": "共享中继弱网拥塞调度、抢占式分片与选择性重传优化",
-  "status": "draft",
+  "status": "calibrated",
   "changeNote": "High-ceiling deterministic weak-network relay scheduling, congestion control, and selective reliability optimization extracted from makecindy/cindy device-link + agent-net-core/sim.",
   "environment": "any",
   "sourceRepo": "https://github.com/makecindy/cindy",
