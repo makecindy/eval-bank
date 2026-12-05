@@ -29,7 +29,13 @@ for (const label of fs.readdirSync(dir).filter((d) => /^b\d+$/.test(d)).sort()) 
     if (!Buffer.from(text, 'utf8').equals(buf)) throw new Error(`${label}/${p} is not valid UTF-8`);
     return { path: p, text };
   });
-  const tail = meta.title.split('·').pop().trim();
+  // The name comes from the scrubbed session title (never the raw index); the raw index only
+  // supplies the engine kind and model id, which must be plain identifiers.
+  const scrubbedTitle = JSON.parse(fs.readFileSync(path.join(dir, label, 'files', 'session.json'), 'utf8')).title ?? '';
+  const tail = String(scrubbedTitle).split('·').pop().trim() || label;
+  for (const [field, value] of [['agentKind', meta.agentKind], ['model', meta.model], ['name', tail]]) {
+    if (!/^[A-Za-z0-9._-]{1,64}$/.test(value ?? '')) throw new Error(`${label}: ${field} is not a plain identifier`);
+  }
   bundles.push({ name: `${tail}-${meta.agentKind}`, agentKind: meta.agentKind, model: meta.model, entries });
 }
 const json = Buffer.from(JSON.stringify({ suite, bundles }), 'utf8');

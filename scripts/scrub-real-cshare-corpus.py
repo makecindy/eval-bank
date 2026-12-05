@@ -4,7 +4,8 @@
 Policy (see docs of the opt-cshare-compression question):
 
 1. Harness-injected instruction text is replaced line by line with surrogate text of the same
-   shape. This covers system / developer prompts, tool and skill listings, injected session
+   shape (every line of a confirmed prompt field, short ones included; elsewhere only lines of at
+   least 16 characters that also occur in a prompt field). This covers system / developer prompts, tool and skill listings, injected session
    context and environment reminders, for every engine. These blocks carry the owner's private
    context (memory index, installed plugins, e-mail) and third-party prompt text that is not ours
    to publish. A surrogate line keeps the original's length, whitespace, punctuation and script
@@ -187,7 +188,13 @@ def harness_strings(engine, rec):
 
 
 def collect_harness_lines(raw, only):
+    """Lines (>= MIN_LINE) to replace wherever they appear, and the whole harness strings.
+
+    A whole harness string that is multi-line or at least MIN_LINE long is replaced line by line
+    including its short lines (headings, ids, versions); short lines elsewhere stay untouched so
+    ordinary text such as `}` or `high` is not rewritten across the corpus."""
     lines = set()
+    blocks = set()
     for b in sorted(os.listdir(raw)):
         if only and b not in only:
             continue
@@ -201,17 +208,21 @@ def collect_harness_lines(raw, only):
                         if not l.strip():
                             continue
                         for s in harness_strings(engine, json.loads(l)):
+                            if "\n" in s or len(s) >= MIN_LINE:
+                                blocks.add(s)
                             for line in s.split("\n"):
                                 if len(line) >= MIN_LINE:
                                     lines.add(line)
-    return lines
+    return lines, blocks
 
 
 def replace_lines(s, harness, sur, stats):
+    lines, blocks = harness
+    whole = s in blocks
     parts = s.split("\n")
     changed = False
     for i, line in enumerate(parts):
-        if len(line) >= MIN_LINE and line in harness:
+        if (whole and line.strip()) or (len(line) >= MIN_LINE and line in lines):
             parts[i] = sur.line(line)
             changed = True
             stats["harness_lines"] += 1
@@ -374,7 +385,8 @@ def main():
     pseudo = Pseudonyms(key)
     rules = byte_rules(collect_ids(args.raw), pseudo)
     stats = collections.Counter()
-    stats["harness_distinct_lines"] = len(harness)
+    stats["harness_distinct_lines"] = len(harness[0])
+    stats["harness_blocks"] = len(harness[1])
 
     for b in sorted(os.listdir(args.raw)):
         src = os.path.join(args.raw, b)

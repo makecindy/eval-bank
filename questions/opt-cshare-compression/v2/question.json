@@ -3,7 +3,7 @@
   "revision": "v2",
   "scoringVersion": "metric-v1",
   "title": ".cshare 会话归档极限无损压缩优化",
-  "status": "draft",
+  "status": "calibrated",
   "changeNote": "v2: replaces the synthetic generator with real exports. 26 real Cindy sessions (Claude Code, Codex and a plugin engine working on open-source code) are rebuilt with the desktop exporter's entry layout and de-identified (harness prompt text replaced line by line with same-shape surrogate text; paths, user name, e-mail and account ids pseudonymized). 13 public / 13 held-out from different tasks and surrogate keys. Baseline = per-entry DEFLATE-6 on the held-out set; target = vendor-encrypted signatures as raw binary (unique, incompressible) plus the rest 25% below solid Brotli-11. Time budget 24 s encode / 12 s decode for ~12 MB.",
   "environment": "any",
   "sourceRepo": "https://github.com/makecindy/cindy",
@@ -31,7 +31,7 @@
         "label": "Held-out real .cshare total size",
         "unit": "B",
         "direction": "lower",
-        "baseline": 3398349,
+        "baseline": 3398503,
         "target": 1670000,
         "scale": "log"
       }
