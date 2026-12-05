@@ -1,0 +1,41 @@
+{
+  "id": "opt-routing-cost-sim",
+  "revision": "v1",
+  "scoringVersion": "metric-v1",
+  "title": "14 天多账号配额与 Prompt Cache 省钱路由仿真",
+  "status": "draft",
+  "changeNote": "High-ceiling deterministic online cost-routing optimization question extracted from makecindy/cindy Smart Routing (model-groups/pick.ts, turnRouting.ts, provider-group/scheduler.ts, usage/turnCostCalculator.ts) and agentcompass/engine/quota-economy.mjs.",
+  "environment": "any",
+  "sourceRepo": "https://github.com/makecindy/cindy",
+  "sourceLicense": "Apache-2.0",
+  "sourceCommit": "28492cd2439300c7e461c742091cbd85f4d157e7",
+  "graderCommand": [
+    "python3",
+    "-B",
+    "author/grade.py",
+    "{candidateRoot}",
+    "{outputJson}"
+  ],
+  "groups": [
+    {
+      "id": "cost_efficiency",
+      "weight": "1",
+      "mode": "metric",
+      "gate": [
+        "gate_all_served",
+        "gate_tier_floor",
+        "gate_latency_sla",
+        "gate_causal_and_fast"
+      ],
+      "metric": {
+        "id": "total_cost_usd",
+        "label": "Mean 14-day held-out cost",
+        "unit": "$",
+        "direction": "lower",
+        "baseline": 825,
+        "target": 100,
+        "scale": "log"
+      }
+    }
+  ]
+}
