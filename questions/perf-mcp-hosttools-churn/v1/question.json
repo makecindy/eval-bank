@@ -1,0 +1,78 @@
+{
+  "id": "perf-mcp-hosttools-churn",
+  "revision": "v1",
+  "scoringVersion": "metric-v1",
+  "title": "MCP hostTools 按 provider 复用运行时与编译后严格 Schema 性能优化",
+  "status": "calibrated",
+  "changeNote": "Eval Bank v2 quantitative performance question extracted from makecindy/cindy PR #15602 (ca8c88794cdb).",
+  "environment": "any",
+  "sourceRepo": "https://github.com/makecindy/cindy",
+  "sourceLicense": "Apache-2.0",
+  "sourceCommit": "ca8c88794cdbdfaad6950b7f1160bb1b271f2ba4",
+  "graderCommand": [
+    "python3",
+    "-B",
+    "author/grade.py",
+    "{candidateRoot}",
+    "{outputJson}"
+  ],
+  "groups": [
+    {
+      "id": "schema_caching",
+      "weight": "1/3",
+      "mode": "metric",
+      "gate": [
+        "correctness_isolation",
+        "correctness_browser_and_invalidation",
+        "correctness_schema"
+      ],
+      "metric": {
+        "id": "schema_rebuilds",
+        "label": "Strict schema rebuilds (300 calls)",
+        "unit": "builds",
+        "direction": "lower",
+        "baseline": 300,
+        "target": 4,
+        "scale": "log"
+      }
+    },
+    {
+      "id": "heap_churn",
+      "weight": "1/3",
+      "mode": "metric",
+      "gate": [
+        "correctness_isolation",
+        "correctness_browser_and_invalidation",
+        "correctness_schema"
+      ],
+      "metric": {
+        "id": "heap_alloc_kb_per_call",
+        "label": "Heap allocation per call",
+        "unit": "KB/call",
+        "direction": "lower",
+        "baseline": 300,
+        "target": 2,
+        "scale": "log"
+      }
+    },
+    {
+      "id": "call_throughput",
+      "weight": "1/3",
+      "mode": "metric",
+      "gate": [
+        "correctness_isolation",
+        "correctness_browser_and_invalidation",
+        "correctness_schema"
+      ],
+      "metric": {
+        "id": "call_speedup",
+        "label": "Host tool call speedup",
+        "unit": "×",
+        "direction": "higher",
+        "baseline": 1.5,
+        "target": 180,
+        "scale": "log"
+      }
+    }
+  ]
+}

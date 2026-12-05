@@ -1,0 +1,82 @@
+{
+  "id": "smart-routing-three-tiers",
+  "revision": "v1",
+  "scoringVersion": "capability-ratio-v1",
+  "title": "智能路由三档优先级、编码套餐按引擎分级与账号池隔离",
+  "status": "calibrated",
+  "changeNote": "Eval Bank v2 complex root-cause question extracted from makecindy/cindy PR #15050 (f79d9173de63).",
+  "environment": "any",
+  "sourceRepo": "https://github.com/makecindy/cindy",
+  "sourceLicense": "Apache-2.0",
+  "sourceCommit": "f79d9173de632655d20b3fcf99f9b5de67ffe91c",
+  "graderCommand": [
+    "python3",
+    "-B",
+    "author/grade.py",
+    "{candidateRoot}",
+    "{outputJson}"
+  ],
+  "groups": [
+    {
+      "id": "static_three_tier_defaults",
+      "weight": "3/20",
+      "mode": "ratio",
+      "items": [
+        "default_tier_classification",
+        "byok_vs_healthy_subscription"
+      ]
+    },
+    {
+      "id": "six_level_tight_placement",
+      "weight": "1/5",
+      "mode": "ratio",
+      "items": [
+        "six_level_order",
+        "disconnected_primary_and_remote_compat"
+      ]
+    },
+    {
+      "id": "merged_provider_tiers",
+      "weight": "3/20",
+      "mode": "ratio",
+      "items": [
+        "merged_follow_source_tier",
+        "merged_fixed_outer_tier_and_bench_inherit"
+      ]
+    },
+    {
+      "id": "per_engine_coding_plan_and_mixed_overrides",
+      "weight": "1/5",
+      "mode": "ratio",
+      "items": [
+        "per_engine_coding_plan_routing",
+        "mixed_payg_override_preservation"
+      ]
+    },
+    {
+      "id": "legacy_pool_tier_isolation",
+      "weight": "3/20",
+      "mode": "ratio",
+      "items": [
+        "auto_route_default_tier_sort_and_override",
+        "legacy_whole_provider_tier_pool_isolation"
+      ]
+    },
+    {
+      "id": "remote_catalog_redaction",
+      "weight": "1/10",
+      "mode": "all",
+      "items": [
+        "redacts_routes_and_emits_per_engine_hints"
+      ]
+    },
+    {
+      "id": "baseline_regression_guard",
+      "weight": "1/20",
+      "mode": "all",
+      "items": [
+        "non_auto_strategies_and_same_tier_scoring"
+      ]
+    }
+  ]
+}

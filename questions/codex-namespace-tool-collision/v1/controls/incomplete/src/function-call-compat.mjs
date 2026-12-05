@@ -1,0 +1,154 @@
+import { coerceIntegerToolArguments } from './tool-argument-integers.mjs';
+import { rewriteRoutedNamespaceToolsForUpstream } from './namespace-tool-compat.mjs';
+import { collectResponsesToolGroups } from './tool-groups.mjs';
+
+function isObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function sameSchemaValue(left, right) {
+  if (left === right) return true;
+  if (Array.isArray(left) || Array.isArray(right)) {
+    return Array.isArray(left) && Array.isArray(right) && left.length === right.length
+      && left.every((value, index) => sameSchemaValue(value, right[index]));
+  }
+  if (!isObject(left) || !isObject(right)) return false;
+  const keys = Object.keys(left);
+  return keys.length === Object.keys(right).length
+    && keys.every(key => Object.hasOwn(right, key) && sameSchemaValue(left[key], right[key]));
+}
+
+function namespaceOf(value) {
+  return typeof value === 'string' && value !== 'functions' ? value : undefined;
+}
+
+function schemaKey(namespace, name) {
+  return JSON.stringify([namespace ?? '', name]);
+}
+
+function selectorAllows(selector, lowered, wireName, identity) {
+  if (!isObject(selector) || selector.type !== 'function' || typeof selector.name !== 'string') return false;
+  if ('namespace' in selector) {
+    if (typeof selector.namespace !== 'string' || selector.namespace.length === 0) return false;
+    return namespaceOf(selector.namespace) === identity.namespace && selector.name === identity.name;
+  }
+  return isObject(lowered) && lowered.type === 'function' && lowered.name === wireName;
+}
+
+export function collectFunctionCallRepairSchemas(body) {
+  const schemas = new Map();
+  if (!isObject(body)) return schemas;
+  const groups = collectResponsesToolGroups(body);
+  if (Array.isArray(body.input)) {
+    for (const entry of body.input) {
+      if (isObject(entry) && entry.type === 'tool_search_output' && Array.isArray(entry.tools)) groups.push(entry.tools);
+    }
+  }
+  const namespacePlan = rewriteRoutedNamespaceToolsForUpstream({ ...body, tools: groups.flat(), input: [] }, undefined, true);
+  const lowered = namespacePlan.body;
+  const choice = body.tool_choice;
+  const loweredChoice = isObject(lowered) ? lowered.tool_choice : undefined;
+  const occupied = new Map();
+  const register = (tool, namespace) => {
+    if (!isObject(tool) || typeof tool.name !== 'string' || tool.name.length === 0) return;
+    const identity = {
+      name: tool.name,
+      ...(namespace ? { namespace } : {}),
+      ...(isObject(tool.parameters) ? { parameters: tool.parameters } : {}),
+    };
+    const key = schemaKey(namespace, tool.name);
+    if (occupied.has(key)) {
+      const previous = occupied.get(key);
+      if (!previous || previous.kind !== tool.type
+        || previous.identity.namespace !== namespace
+        || previous.identity.name !== tool.name
+        || !sameSchemaValue(previous.identity.parameters, identity.parameters)) {
+        occupied.set(key, null);
+      }
+    } else occupied.set(key, { kind: tool.type, identity });
+  };
+  for (const group of groups) {
+    for (const tool of group) {
+      if (!isObject(tool)) continue;
+      if (tool.type === 'namespace') {
+        if (typeof tool.name !== 'string' || !tool.name || !Array.isArray(tool.tools)) continue;
+        for (const child of tool.tools) register(child, namespaceOf(tool.name));
+      } else if (tool.type === 'function' && isObject(tool.function)) {
+        register({ ...tool.function, type: 'function' });
+      } else register(tool);
+    }
+  }
+  for (const [key, entry] of occupied) {
+    if (!entry || entry.kind !== 'function') continue;
+    let allowed = choice === undefined || choice === 'auto' || choice === 'required';
+    if (isObject(choice)) {
+      const wireName = entry.identity.namespace
+        ? [...namespacePlan.aliases].find(([, identity]) => identity.namespace === entry.identity.namespace && identity.name === entry.identity.name)?.[0]
+        : entry.identity.name;
+      if (choice.type === 'allowed_tools' && Array.isArray(choice.tools)) {
+        const selectors = isObject(loweredChoice) && Array.isArray(loweredChoice.tools) ? loweredChoice.tools : [];
+        allowed = choice.tools.some((selector, index) => selectorAllows(selector, selectors[index], wireName, entry.identity));
+      } else allowed = selectorAllows(choice, loweredChoice, wireName, entry.identity);
+    }
+    if (allowed) schemas.set(key, entry.identity);
+  }
+  return schemas;
+}
+
+function repairItem(item, schemas, completed) {
+  if (!isObject(item) || item.type !== 'function_call' || typeof item.name !== 'string'
+    || typeof item.arguments !== 'string') return item;
+  if (item.status !== 'completed' && !(item.status === undefined && completed)) return item;
+  if ('namespace' in item && (typeof item.namespace !== 'string' || !item.namespace)) return item;
+  const namespace = namespaceOf(item.namespace);
+  const schema = schemas.get(schemaKey(namespace, item.name));
+  if (!schema) return item;
+  if ('namespace' in item && (schema.namespace !== namespace || schema.name !== item.name)) return item;
+  const raw = item.arguments;
+  if (raw !== '') {
+    try {
+      let unsafe = false;
+      JSON.parse(raw, (_key, value) => {
+        if (typeof value === 'number' && (!Number.isFinite(value)
+          || (Number.isInteger(value) && !Number.isSafeInteger(value)))) unsafe = true;
+        return value;
+      });
+      if (unsafe) return item;
+    } catch { return item; }
+  }
+  const argumentsText = coerceIntegerToolArguments(raw || '{}', schema.parameters, schema.namespace ? undefined : schema.name);
+  return argumentsText === raw ? item : { ...item, arguments: argumentsText };
+}
+
+export function repairFunctionCalls(value, schemas) {
+  if (schemas.size === 0 || !isObject(value)) return { value, changed: false };
+  if (typeof value.status === 'string' && ['failed', 'incomplete', 'cancelled', 'in_progress', 'queued'].includes(value.status)) return { value, changed: false };
+  let next = value;
+  if (value.type === 'function_call') next = repairItem(value, schemas, false);
+  else if (value.type === 'response.output_item.done') {
+    const item = repairItem(value.item, schemas, true);
+    if (item !== value.item) next = { ...value, item };
+  } else if (value.type === 'response.completed' && isObject(value.response)) {
+    const response = value.response;
+    if ((response.status === undefined || response.status === 'completed') && Array.isArray(response.output)) {
+      const original = response.output;
+      const output = original.map(item => repairItem(item, schemas, true));
+      if (output.some((item, index) => item !== original[index])) next = { ...value, response: { ...response, output } };
+    }
+  } else if (typeof value.type !== 'string' || !value.type.startsWith('response.')) {
+    if (Array.isArray(value.output)) {
+      const original = value.output;
+      const output = original.map(item => repairItem(item, schemas, value.status === 'completed'));
+      if (output.some((item, index) => item !== original[index])) next = { ...value, output };
+    }
+  }
+  return { value: next, changed: next !== value };
+}
+
+export function repairFunctionCallsInJson(text, schemas) {
+  if (schemas.size === 0) return text;
+  let payload;
+  try { payload = JSON.parse(text); } catch { return text; }
+  const repaired = repairFunctionCalls(payload, schemas);
+  return repaired.changed ? JSON.stringify(repaired.value) : text;
+}

@@ -1,0 +1,40 @@
+{
+  "id": "cindy-eval-opt-v1-20261205",
+  "rule": "equal-question-mean-v1",
+  "platform": "any",
+  "description": "Cindy Eval Bank Open-Ended High-Ceiling Optimization Suite v1: 4 ultra-deterministic, hardware-independent, Oracle-anchored continuous optimization tasks extracted from open-source makecindy/cindy (Apache-2.0): lossless .cshare archive compression, cross-device RPC delta sync, shared-relay weak-network congestion scheduling, and 14-day multi-account quota + prompt-cache cost routing. Pure Node.js ESM (official grading needs Node.js >= 20), zero external npm dependencies.",
+  "questions": [
+    {
+      "id": "opt-cshare-compression",
+      "revision": "v1",
+      "kind": "metric",
+      "sourceModule": "apps/desktop/src/main/session-share/{sessionShareExport,xdtshareFormat.pure}.ts",
+      "sourceCommit": "b61c43049a9c2977e2bc64f2a4a12d6d344924bd",
+      "manifestSha256": "783f68f40c8abdacbea2d5d4f1bab98884b084bd38bd875a9de9a4e2c9e2a0cc"
+    },
+    {
+      "id": "opt-device-link-delta-sync",
+      "revision": "v1",
+      "kind": "metric",
+      "sourceModule": "packages/device-link/src/{invokeDelta,invokeTransfer,historyViewDelta,sessionMessageReuse}.ts",
+      "sourceCommit": "28492cd2439300c7e461c742091cbd85f4d157e7",
+      "manifestSha256": "f20c14db44b78d736097ee71785ffed52e2398072524ae12f81907e32895232a"
+    },
+    {
+      "id": "opt-relay-congestion-scheduler",
+      "revision": "v1",
+      "kind": "metric",
+      "sourceModule": "packages/device-link/src/{congestionSendBudget,invokeScheduler,transport}.ts + packages/agent-net-core/sim/src/lib.rs",
+      "sourceCommit": "28492cd2439300c7e461c742091cbd85f4d157e7",
+      "manifestSha256": "fcc7b19ab5554f203ad0e1d017bafd8f490ae8363cb1144ac90bc57fab0448b0"
+    },
+    {
+      "id": "opt-routing-cost-sim",
+      "revision": "v1",
+      "kind": "metric",
+      "sourceModule": "apps/desktop/src/main/model-groups/{pick,turnRouting}.ts + provider-group/scheduler.ts + agentcompass/engine/quota-economy.mjs",
+      "sourceCommit": "28492cd2439300c7e461c742091cbd85f4d157e7",
+      "manifestSha256": "b6e52bda733444a14edc85a826cb5d8f441864512b95aaf5040679c92c3739db"
+    }
+  ]
+}

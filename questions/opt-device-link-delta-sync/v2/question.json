@@ -1,0 +1,41 @@
+{
+  "id": "opt-device-link-delta-sync",
+  "revision": "v2",
+  "scoringVersion": "metric-v1",
+  "title": "跨设备 RPC 结构化增量同步与冷缓存调和优化",
+  "status": "calibrated",
+  "changeNote": "v2: replaces the synthetic trace generator with recorded real phone sessions. Cindy's own transfer-baseline scenario (real DeviceLinkClient, relay, Desktop local-db handlers, phone history-view controller and recovery core; phone profile) was run with its synthetic content swapped for 13 real de-identified tasks per split (the opt-cshare-compression v2 corpora: Claude Code, Codex and a plugin engine on open-source code), and every RPC was recorded as the handler returned it (history pages complete, product protocol options removed from the arguments). Public: 162 reads / 3.4 MB; held-out: 164 reads / 1.7 MB from different tasks and a different key. Lifecycle: new host+phone between runs (cold_reconnect), new phone process on the same host (client_restart), concurrent in-flight pairs. The synthetic generator remains only as a gate-only stress trace. Baseline = today's strategy (list-only depth-2 diff, identical-item reuse, per-read gzip) on the held-out recording; target = the per-connection shared-history floor (Brotli-11 of each connection's reads in order, reset at every restart) plus 2 B per read; going below it needs persisted state across restarts.",
+  "environment": "any",
+  "sourceRepo": "https://github.com/makecindy/cindy",
+  "sourceLicense": "Apache-2.0",
+  "sourceCommit": "28492cd2439300c7e461c742091cbd85f4d157e7",
+  "graderCommand": [
+    "python3",
+    "-B",
+    "author/grade.py",
+    "{candidateRoot}",
+    "{outputJson}"
+  ],
+  "groups": [
+    {
+      "id": "wire_efficiency",
+      "weight": "1",
+      "mode": "metric",
+      "gate": [
+        "gate_exact_json_parity",
+        "gate_process_isolation",
+        "gate_reconnect_and_drift",
+        "gate_wire_sanity"
+      ],
+      "metric": {
+        "id": "total_wire_bytes",
+        "label": "Held-out real phone session wire bytes",
+        "unit": "B",
+        "direction": "lower",
+        "baseline": 447183,
+        "target": 123500,
+        "scale": "log"
+      }
+    }
+  ]
+}

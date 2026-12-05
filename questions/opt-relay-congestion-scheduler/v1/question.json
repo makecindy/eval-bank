@@ -1,0 +1,81 @@
+{
+  "id": "opt-relay-congestion-scheduler",
+  "revision": "v1",
+  "scoringVersion": "metric-v1",
+  "title": "共享中继弱网拥塞调度、抢占式分片与选择性重传优化",
+  "status": "calibrated",
+  "changeNote": "High-ceiling deterministic weak-network relay scheduling, congestion control, and selective reliability optimization extracted from makecindy/cindy device-link + agent-net-core/sim.",
+  "environment": "any",
+  "sourceRepo": "https://github.com/makecindy/cindy",
+  "sourceLicense": "Apache-2.0",
+  "sourceCommit": "28492cd2439300c7e461c742091cbd85f4d157e7",
+  "graderCommand": [
+    "python3",
+    "-B",
+    "author/grade.py",
+    "{candidateRoot}",
+    "{outputJson}"
+  ],
+  "groups": [
+    {
+      "id": "interactive_latency",
+      "weight": "1/2",
+      "mode": "metric",
+      "gate": [
+        "gate_exact_delivery",
+        "gate_zero_interactive_drops",
+        "gate_peer_fairness",
+        "gate_wire_isolation"
+      ],
+      "metric": {
+        "id": "interactive_p99_ms",
+        "label": "Interactive P99 latency (geomean)",
+        "unit": "ms",
+        "direction": "lower",
+        "baseline": 4200,
+        "target": 120,
+        "scale": "log"
+      }
+    },
+    {
+      "id": "wire_efficiency",
+      "weight": "1/4",
+      "mode": "metric",
+      "gate": [
+        "gate_exact_delivery",
+        "gate_zero_interactive_drops",
+        "gate_peer_fairness",
+        "gate_wire_isolation"
+      ],
+      "metric": {
+        "id": "wire_overhead_pct",
+        "label": "Total wire overhead",
+        "unit": "%",
+        "direction": "lower",
+        "baseline": 55,
+        "target": 4.5,
+        "scale": "log"
+      }
+    },
+    {
+      "id": "bulk_throughput",
+      "weight": "1/4",
+      "mode": "metric",
+      "gate": [
+        "gate_exact_delivery",
+        "gate_zero_interactive_drops",
+        "gate_peer_fairness",
+        "gate_wire_isolation"
+      ],
+      "metric": {
+        "id": "bulk_goodput_pct",
+        "label": "Bulk bottleneck goodput",
+        "unit": "%",
+        "direction": "higher",
+        "baseline": 15,
+        "target": 94,
+        "scale": "linear"
+      }
+    }
+  ]
+}

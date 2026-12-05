@@ -1,0 +1,64 @@
+{
+  "id": "cindy-eval-v2-20261205",
+  "rule": "equal-question-mean-v1",
+  "platform": "any",
+  "description": "Cindy Eval Bank v2: 4 quantitative continuous-metric optimization tasks (memory, framing/parsing speedup, API quota budget) + 3 real protocol/routing root-cause tasks extracted from open-source makecindy/cindy (Apache-2.0). Pure Node.js >= 18 ESM, zero external npm dependencies.",
+  "questions": [
+    {
+      "id": "perf-jsonl-hotpaths",
+      "revision": "v1",
+      "kind": "metric",
+      "sourcePr": "#15565",
+      "sourceCommit": "04b6fd217d88f8f613402555e1336a14036d30de",
+      "manifestSha256": "a7dc5431240be54299765f3c13442e33dd436e30b2e7fdd3be8de2d6cd585806"
+    },
+    {
+      "id": "perf-mobile-home-heat",
+      "revision": "v1",
+      "kind": "metric",
+      "sourcePr": "#15544",
+      "sourceCommit": "3a8ae6d6cdf55432f6f99852075a99af19abcfd6",
+      "manifestSha256": "996df5e398158bed768b020fd53559a15fc5b7c79b582f954cf39816d1949a77"
+    },
+    {
+      "id": "perf-mcp-hosttools-churn",
+      "revision": "v1",
+      "kind": "metric",
+      "sourcePr": "#15602",
+      "sourceCommit": "ca8c88794cdbdfaad6950b7f1160bb1b271f2ba4",
+      "manifestSha256": "567212bac414be4cbd8b49183426cee3e877b5416abaf94b62e99e93b4d9030d"
+    },
+    {
+      "id": "perf-github-api-budget",
+      "revision": "v1",
+      "kind": "metric",
+      "sourcePr": "#14157",
+      "sourceCommit": "325a0d39ff60",
+      "manifestSha256": "c9ab6be3153ba01103c4a6c0cf087f3a3e97bc36f7241e35ac9b4895bda1fa34"
+    },
+    {
+      "id": "mcp-apps-exact-origin",
+      "revision": "v1",
+      "kind": "root-cause",
+      "sourcePr": "#15220",
+      "sourceCommit": "5b6d74c1",
+      "manifestSha256": "2eccdf908066e0427482342548c426fbfa09a665c3d3f1b68b95b0d1522fda3f"
+    },
+    {
+      "id": "codex-namespace-tool-collision",
+      "revision": "v1",
+      "kind": "root-cause",
+      "sourcePr": "#14563",
+      "sourceCommit": "793ac48b",
+      "manifestSha256": "52e9e19c635069c44beb99284bb0ebc81227f42aeede2e7cb794293a24ddb0e7"
+    },
+    {
+      "id": "smart-routing-three-tiers",
+      "revision": "v1",
+      "kind": "root-cause",
+      "sourcePr": "#15050",
+      "sourceCommit": "f79d9173",
+      "manifestSha256": "d9ca501c15619cea79ad6546b3b814268fecc51485a808a1444dd45224f215e5"
+    }
+  ]
+}
