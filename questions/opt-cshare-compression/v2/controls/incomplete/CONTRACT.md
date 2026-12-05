@@ -57,7 +57,7 @@ This MUST hold not only for realistic `.cshare` bundles, but also for arbitrary 
 
 Both the public and the held-out corpus are real exports rebuilt from the exporter's layout (`scripts/build-real-cshare-corpus.py` in the question bank) and de-identified (`scripts/scrub-real-cshare-corpus.py`) before publication:
 
-- Harness-injected instruction text (system and developer prompts, tool, skill and agent listings, injected session and environment context) is replaced line by line with surrogate text of the same shape: same length, whitespace, punctuation and script, seeded by a keyed hash of the whole line, so identical lines stay identical within a corpus. Model output, tool calls and results and task prompts are real.
+- Harness-injected instruction text (system and developer prompts, tool, skill and agent listings, injected session and environment context) is replaced line by line with surrogate text of the same shape: same length, whitespace, punctuation and script, seeded by a keyed hash of the whole line, so identical lines stay identical within a corpus. Every non-empty line of an injected block is replaced, short ones included; a short value that stands alone (under 16 characters, such as a JSON Schema type, an enum value or a tool name) is kept so the record structure stays real. Model output, tool calls and results and task prompts are real.
 - Local paths, the OS user name, e-mail addresses and account identifiers are rewritten to neutral values of the same shape; the time zone is set to UTC.
 - The public and held-out corpora use different keys, and come from different tasks.
 

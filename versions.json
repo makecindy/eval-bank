@@ -178,14 +178,14 @@
     "id": "opt-cshare-compression",
     "revision": "v2",
     "importOnly": false,
-    "sourceManifestSha256": "b4fab923962c6b6feee3972515899bc2cc1951978321b35183b4862543b775df",
+    "sourceManifestSha256": "14fc19321b3ddfa13924e24ad5ac89915d97d41374617047a80d11a8372811f7",
     "publishedRuntime": false
   },
   {
     "id": "opt-device-link-delta-sync",
     "revision": "v2",
     "importOnly": false,
-    "sourceManifestSha256": "921256cb30c20b22263a9f0d3f4fa22b667fdd957a263da385bd0afd574c12ea",
+    "sourceManifestSha256": "6cad8a1452dc8887c7de2f569a856a688f03f4a7f9ce8f5976a026eba65971ad",
     "publishedRuntime": false
   },
   {
@@ -199,14 +199,14 @@
     "id": "opt-cshare-compression",
     "revision": "v1",
     "importOnly": false,
-    "sourceManifestSha256": "db460de8e1d2a20a96870446e1dcfb802bf8ddbec9014ad6b43eae273d43c486",
+    "sourceManifestSha256": "783f68f40c8abdacbea2d5d4f1bab98884b084bd38bd875a9de9a4e2c9e2a0cc",
     "publishedRuntime": false
   },
   {
     "id": "opt-device-link-delta-sync",
     "revision": "v1",
     "importOnly": false,
-    "sourceManifestSha256": "91a08dea7bf01d48fd7d3f6bf16fdb94b845760268414cc8c3d9964cd635b60c",
+    "sourceManifestSha256": "f20c14db44b78d736097ee71785ffed52e2398072524ae12f81907e32895232a",
     "publishedRuntime": false
   },
   {

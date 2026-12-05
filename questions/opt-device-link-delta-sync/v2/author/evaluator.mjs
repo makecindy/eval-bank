@@ -1,6 +1,6 @@
 import { takeResultChannel } from './result-channel.mjs';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -14,13 +14,27 @@ import { generateHeldoutTrace as generateStressTrace } from './stress-trace.mjs'
 // Taken before any submission code loads; see result-channel.mjs.
 const trusted = takeResultChannel();
 
+// Submission code runs in a child process under Node's permission model: `--permission` since
+// Node 22.13 / 23.5, `--experimental-permission` on Node 20 before that, absent before Node 20.
+// Without it the submission cannot be isolated, so the run is reported as an environment
+// problem instead of being scored.
+const PERMISSION_FLAG = ['--permission', '--experimental-permission'].find(
+  (flag) => spawnSync(process.execPath, [flag, '-e', ''], { stdio: 'ignore', timeout: 10_000 }).status === 0,
+);
+if (!PERMISSION_FLAG) {
+  trusted.emit({
+    status: 'environment_invalid',
+    reason: `grading needs Node.js >= 20 for the permission model (found ${process.version})`,
+  });
+  process.exit(0);
+}
+
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const MAX_ROUNDS = 4;
 const MAX_PERSISTENT_BYTES = 2 * 1024 * 1024;
 const MAX_TRACE_RUNTIME_MS = 20000;
 const PUBLIC_TRACE_FILE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../candidate/corpus/public-trace.json.br');
 const HELDOUT_TRACE_FILE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'heldout/heldout-trace.json.br');
-const NODE_MAJOR = Number(process.versions.node.split('.')[0]) || 18;
 
 const [rawSubDir] = process.argv.slice(2);
 if (!rawSubDir) {
@@ -80,9 +94,7 @@ async function auditSubmissionSource(dir) {
 
 class SandboxedWorker {
   constructor(scriptPath, args, sandboxDir) {
-    const nodeFlags = NODE_MAJOR >= 22
-      ? ['--permission', `--allow-fs-read=${subDir}`, `--allow-fs-read=${scriptPath}`]
-      : [];
+    const nodeFlags = [PERMISSION_FLAG, `--allow-fs-read=${subDir}`, `--allow-fs-read=${scriptPath}`];
     this.child = spawn(process.execPath, [...nodeFlags, scriptPath, ...args], {
       cwd: sandboxDir,
       stdio: ['pipe', 'pipe', 'pipe'],

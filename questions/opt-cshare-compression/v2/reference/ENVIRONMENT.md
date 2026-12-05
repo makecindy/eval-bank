@@ -1,6 +1,7 @@
 # Environment
 
 - Runtime: Pure Node.js (`>= 18`, ESM `.mjs`), zero external npm dependencies, offline.
+- Official grading needs Node.js `>= 20`: the grader runs your code in a separate process under Node's permission model. On older Node the run is reported as an environment problem, not scored.
 - Built-in Node.js modules (`node:zlib`, `node:crypto`, `node:buffer`, etc.) are allowed. `zlib.deflateRawSync`, `zlib.gzipSync` and `zlib.brotliCompressSync` are always available; do not assume `zlib.zstdCompressSync` exists without checking first.
 - Platform: cross-platform (`environment: "any"` — macOS, Linux, Windows).
 - Corpus and evaluation:

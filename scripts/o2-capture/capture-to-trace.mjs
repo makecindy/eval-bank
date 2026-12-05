@@ -5,9 +5,11 @@
  * Usage:
  *   node scripts/o2-capture/capture-to-trace.mjs <capture-dir> <trace-name> <out.json.br>
  *
- * Steps keep the host's arrival order. Product protocol options are removed from the request
- * arguments (`historyDelta`, `messageBodies`): they belong to today's sync protocol, which is
- * exactly what the question replaces. Lifecycle events follow what happened in the capture:
+ * Steps keep the host's arrival order: capture.jsonl is written as handlers return, so each
+ * run's reads are put back in `seq` order (assigned when the request arrived). Product protocol
+ * options are removed from the request arguments (`historyDelta`, `messageBodies`): they belong
+ * to today's sync protocol, which is exactly what the question replaces. Lifecycle events follow
+ * what happened in the capture:
  *  - each scenario run starts on a new host and a new controller → `cold_reconnect`
  *  - a new controller process on the same host (connect_cold / v3_connect / v4_connect)
  *    → `client_restart` (the client restarts from its persisted state; the host keeps running)
@@ -38,7 +40,7 @@ function logicalArgs(channel, args) {
 const runs = [];
 let current = [];
 for (const line of lines) {
-  if (line.marker === 'run-end') { runs.push({ name: line.run, reads: current }); current = []; continue; }
+  if (line.marker === 'run-end') { runs.push({ name: line.run, reads: current.sort((a, b) => a.seq - b.seq) }); current = []; continue; }
   current.push(line);
 }
 const stageOrder = wire.runs.map((run) => [...new Set(run.rows.map((row) => row.stage))]);

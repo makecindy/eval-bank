@@ -1,6 +1,6 @@
 import { takeResultChannel } from './result-channel.mjs';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -10,6 +10,21 @@ import { pathToFileURL } from 'node:url';
 
 // Taken before any submission code loads; see result-channel.mjs.
 const trusted = takeResultChannel();
+
+// Submission code runs in a child process under Node's permission model: `--permission` since
+// Node 22.13 / 23.5, `--experimental-permission` on Node 20 before that, absent before Node 20.
+// Without it the submission cannot be isolated, so the run is reported as an environment
+// problem instead of being scored.
+const PERMISSION_FLAG = ['--permission', '--experimental-permission'].find(
+  (flag) => spawnSync(process.execPath, [flag, '-e', ''], { stdio: 'ignore', timeout: 10_000 }).status === 0,
+);
+if (!PERMISSION_FLAG) {
+  trusted.emit({
+    status: 'environment_invalid',
+    reason: `grading needs Node.js >= 20 for the permission model (found ${process.version})`,
+  });
+  process.exit(0);
+}
 const bufferCompare = Buffer.compare;
 const randomHex = (n) => crypto.randomBytes(n).toString('hex');
 const childNonce = randomHex(16);
@@ -385,14 +400,11 @@ if (heldOutEncodedRecords.length === heldOutSuite.bundles.length) {
       'utf8',
     );
 
-    const nodeMajor = Number(process.versions.node.split('.')[0]);
-    const permissionFlag = nodeMajor >= 22 ? '--permission' : nodeMajor >= 20 ? '--experimental-permission' : null;
-    if (!permissionFlag) throw new Error('isolated decode needs Node.js >= 20 (permission model)');
     const realSubSrcDir = await fs.realpath(subSrcDir);
     const realCodecPath = path.join(realSubSrcDir, path.relative(subSrcDir, codecPath));
     const sandboxFlags = [
       '--frozen-intrinsics',
-      permissionFlag,
+      PERMISSION_FLAG,
       `--allow-fs-read=${runnerDir}`,
       `--allow-fs-read=${realSubSrcDir}`,
       `--allow-fs-read=${archiveDir}`,

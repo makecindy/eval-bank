@@ -2,7 +2,7 @@
   "id": "cindy-eval-opt-v1-20261205",
   "rule": "equal-question-mean-v1",
   "platform": "any",
-  "description": "Cindy Eval Bank Open-Ended High-Ceiling Optimization Suite v1: 4 ultra-deterministic, hardware-independent, Oracle-anchored continuous optimization tasks extracted from open-source makecindy/cindy (Apache-2.0): lossless .cshare archive compression, cross-device RPC delta sync, shared-relay weak-network congestion scheduling, and 14-day multi-account quota + prompt-cache cost routing. Pure Node.js >= 18 ESM, zero external npm dependencies.",
+  "description": "Cindy Eval Bank Open-Ended High-Ceiling Optimization Suite v1: 4 ultra-deterministic, hardware-independent, Oracle-anchored continuous optimization tasks extracted from open-source makecindy/cindy (Apache-2.0): lossless .cshare archive compression, cross-device RPC delta sync, shared-relay weak-network congestion scheduling, and 14-day multi-account quota + prompt-cache cost routing. Pure Node.js ESM (official grading needs Node.js >= 20), zero external npm dependencies.",
   "questions": [
     {
       "id": "opt-cshare-compression",
@@ -10,7 +10,7 @@
       "kind": "metric",
       "sourceModule": "apps/desktop/src/main/session-share/{sessionShareExport,xdtshareFormat.pure}.ts",
       "sourceCommit": "b61c43049a9c2977e2bc64f2a4a12d6d344924bd",
-      "manifestSha256": "db460de8e1d2a20a96870446e1dcfb802bf8ddbec9014ad6b43eae273d43c486"
+      "manifestSha256": "783f68f40c8abdacbea2d5d4f1bab98884b084bd38bd875a9de9a4e2c9e2a0cc"
     },
     {
       "id": "opt-device-link-delta-sync",
@@ -18,7 +18,7 @@
       "kind": "metric",
       "sourceModule": "packages/device-link/src/{invokeDelta,invokeTransfer,historyViewDelta,sessionMessageReuse}.ts",
       "sourceCommit": "28492cd2439300c7e461c742091cbd85f4d157e7",
-      "manifestSha256": "91a08dea7bf01d48fd7d3f6bf16fdb94b845760268414cc8c3d9964cd635b60c"
+      "manifestSha256": "f20c14db44b78d736097ee71785ffed52e2398072524ae12f81907e32895232a"
     },
     {
       "id": "opt-relay-congestion-scheduler",

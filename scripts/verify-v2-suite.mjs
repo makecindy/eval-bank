@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const [suiteFile, enginePath] = process.argv.slice(2);
@@ -12,7 +13,7 @@ if (!suiteFile || !enginePath) {
 }
 
 const { dispatch } = require(path.resolve(enginePath));
-const repoRoot = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const suite = JSON.parse(await fs.readFile(suiteFile, 'utf8'));
 const summary = [];
 

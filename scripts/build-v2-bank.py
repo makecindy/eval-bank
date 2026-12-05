@@ -63,7 +63,7 @@ def main():
     (dst / 'distribution.json').write_text(json.dumps(dist, ensure_ascii=False, indent=2) + '\n')
     metric_count = sum(1 for q in suite['questions'] if q.get('kind') == 'metric')
     (dst / 'README.txt').write_text(
-        f"Cindy Eval Bank 跨平台离线题包 {suite['id']}（platform: any，纯 Node.js >= 18 + Python 3，零外部依赖）。\n"
+        f"Cindy Eval Bank 跨平台离线题包 {suite['id']}（platform: any，纯 Node.js >= 20 + Python 3，零外部依赖）。\n"
         f"共 {len(rows)} 道题，其中 {metric_count} 道为连续数值优化题；不含参考答案、控制组或私人聊天。\n"
     )
     print(json.dumps({'suite': suite['id'], 'platform': 'any', 'questions': len(rows), 'output': str(dst)}, ensure_ascii=False))
