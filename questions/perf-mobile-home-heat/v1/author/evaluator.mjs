@@ -391,9 +391,16 @@ async function checkScheduleCorrectness() {
   );
   await clock.advanceBy(100);
   store.noteScheduleEventInIndexCache('dev-1', { invalidate: true, sessionId: 't1', scheduleListChanged: false });
+  let settledAfterClear = false;
   const pendingP = store.loadDeviceSessionScheduleIndex('dev-1', makeInvoke('cancelled'));
+  pendingP.then(() => { settledAfterClear = true; }, () => { settledAfterClear = true; });
   store.clearSessionScheduleIndexCache();
-  await pendingP.catch(() => {});
+  await clock.flushMicrotasks();
+  assert.equal(
+    settledAfterClear,
+    true,
+    'clearSessionScheduleIndexCache must settle pending coalesced load promises',
+  );
   assert.equal(clock.pendingCount(), 0, 'clearSessionScheduleIndexCache must clear pending timers');
 }
 

@@ -35,7 +35,7 @@
   - Within `ttlMs` without invalidation, cached results are returned without issuing RPCs; concurrent in-flight loads for the same device share one request.
   - Rapid live-event invalidations (`noteScheduleEventInIndexCache(deviceId, { invalidate: true, ... })` followed by `loadDeviceSessionScheduleIndex`) within `coalesceMs` (`1500ms`) of the previous load coalesce per device into a single trailing refresh, sharing one Promise across callers and using the latest `invoke` and `canStart`.
   - **Bypass boundaries**: direct manual refresh (`invalidateScheduleIndexForDevice(deviceId)`) and link recovery (`invalidateScheduleIndexesAfterLinkRecovery(deviceId?)`) clear the event-coalesce marker so the following load executes immediately without waiting for `coalesceMs`.
-  - `clearSessionScheduleIndexCache()` cancels any pending coalesce timers cleanly and resets all state.
+  - `clearSessionScheduleIndexCache()` cancels any pending coalesce timers, settles (rejects) any pending coalesced load promises, and resets all state.
 
 ## 4. Foreground Task Activity (`src/foreground-task-activity.mjs`)
 

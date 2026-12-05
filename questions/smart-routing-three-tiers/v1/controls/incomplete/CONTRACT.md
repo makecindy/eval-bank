@@ -10,7 +10,7 @@ This contract defines the authoritative three-tier Smart Routing (`expiring` / A
   - Shared providers (`agentDeviceId` starting with `share:`) → `'secondary'`.
   - Organization-managed providers (`provider.source === 'organization'`) or BYOK IDs (`byok-*`) → `'secondary'`.
   - ACP plugin engines (`agentKind === 'acp'` or `acp-plugin:*` provider IDs) → `'primary'`.
-  - Standard providers (evaluated per engine when `agentKind` is given, mapping `'cc'` → `'claude-code'`):
+  - Standard providers (evaluated per engine when `agentKind` is given, mapping `'cc'` → `'claude-code'`; when `agentKind` is omitted, a provider is treated as a coding plan if any configured engine uses an official coding plan):
     - Official coding plans (Kimi Coding, OpenCode Go, Zhipu/Z.AI GLM Coding Plan) or local no-auth (`auth.method === 'none'`) → `'primary'`.
     - Pay-as-you-go (`access.kind === 'api'` or `providerId === 'xd'`) → `'fallback'`.
     - Subscriptions (`access.kind === 'subscription'` or `auth.method === 'oauth'`) → `'primary'`.
@@ -26,7 +26,7 @@ This contract defines the authoritative three-tier Smart Routing (`expiring` / A
 - **Trace reasons (`state` / `why`)**:
   - When a `secondary` winner is chosen while any enabled (`!off`) `primary` peer exists (even disconnected or limited) → `why: 'secondaryFallback'`.
   - When a `fallback` winner is chosen while any enabled non-`fallback` peer exists → `why: 'paygFallback'` (if PAYG) or `'tierFallback'` (otherwise).
-  - Non-picked ready candidates report `standby` (`paygReserve` / `tierReserve` for `fallback` below non-`fallback`; `secondaryReserve` for `secondary` below `primary`; otherwise `standby`) or `skipped` (`why: 'tight'` when tight and a higher/equal-priority non-tight peer is ready).
+  - Non-picked ready candidates report `standby` (`paygReserve` / `tierReserve` for `fallback` below non-`fallback`; `secondaryReserve` for `secondary` below `primary`; otherwise `standby`) or `skipped` (`why: 'tight'` when 5h-tight and a roomy peer with higher priority in the 6-level order is ready — e.g. `secondary` roomy over `primary` 5h-tight, or `fallback` roomy over `fallback` 5h-tight).
 - `normalizeModelGroupsConfig` validates and retains `tier` on route candidates, `sourceRoutes[].sources`, and `autoSources[id]`.
 - `modelGroupResolveResultForRemote` downgrades new reasons for older peers while storing the true reason in `pickWhy`: `secondaryFallback` / `tierFallback` → `'order'`, `secondaryReserve` / `tierReserve` → `'standby'` (alongside existing `payg*` mappings); `modelGroupResolveResultFromRemote` restores `why` from recognized `pickWhy` and deletes `pickWhy`.
 
