@@ -5,6 +5,16 @@ import path from 'node:path';
 import { PrFollowWatch } from '../src/pr-follow-watch.mjs';
 import { PrStatusService, prStatusKey } from '../src/pr-status-service.mjs';
 import { createSharedRateLimitStore } from '../src/shared-rate-limit.mjs';
+import { realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+function isMainModule() {
+  try {
+    return Boolean(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url);
+  } catch {
+    return false;
+  }
+}
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -610,7 +620,7 @@ export async function runSimulation() {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMainModule()) {
   const result = await runSimulation();
   console.log(JSON.stringify(result, null, 2));
 }

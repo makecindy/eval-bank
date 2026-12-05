@@ -2,6 +2,15 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { generateProfileMessages, runSimulation } from '../sim/network.mjs';
 import { createPeerReceiver, createRelaySender } from '../src/transport.mjs';
+import { realpathSync } from 'node:fs';
+
+function isMainModule() {
+  try {
+    return Boolean(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url);
+  } catch {
+    return false;
+  }
+}
 
 const KiB = 1024;
 
@@ -234,7 +243,7 @@ export function runPublicBench(transportMod = { createRelaySender, createPeerRec
   return { results, summary: aggregateMetrics(results) };
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const isMain = isMainModule();
 if (isMain) {
   const { results, summary } = runPublicBench();
   console.log('\nPublic Relay Congestion Profiles:');

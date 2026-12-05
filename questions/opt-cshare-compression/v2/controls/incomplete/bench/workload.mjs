@@ -3,6 +3,16 @@ import { performance } from 'node:perf_hooks';
 
 import { encodeArchive, decodeArchive } from '../src/cshare-codec.mjs';
 import { loadPublicCorpus, measureBundleRawBytes } from '../lib/corpus.mjs';
+import { realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+function isMainModule() {
+  try {
+    return Boolean(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url);
+  } catch {
+    return false;
+  }
+}
 
 function sha256(u8) {
   return crypto.createHash('sha256').update(u8).digest('hex');
@@ -65,6 +75,6 @@ export function runPublicBenchmark() {
   };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMainModule()) {
   console.log(JSON.stringify(runPublicBenchmark(), null, 2));
 }

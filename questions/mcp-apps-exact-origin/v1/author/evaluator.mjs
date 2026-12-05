@@ -1,6 +1,10 @@
+import { takeResultChannel } from './result-channel.mjs';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+
+// Taken before any submission code loads; see result-channel.mjs.
+const trusted = takeResultChannel();
 
 const [subDir] = process.argv.slice(2);
 const [appCsp, networkHosts, toolUi] = await Promise.all([
@@ -326,7 +330,7 @@ const manifest_ui_invariants = check(() => {
   }
 }, errors, 'manifest_ui_invariants');
 
-console.log(JSON.stringify({
+trusted.emit(({
   status: 'graded',
   items: {
     exact_loopback_http_ws,

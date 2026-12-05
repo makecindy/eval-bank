@@ -1,7 +1,20 @@
 """Isolated pure-Node capability grader for codex-namespace-tool-collision."""
-import pathlib, shutil, tempfile, subprocess, json, sys
+import pathlib, secrets, shutil, tempfile, subprocess, json, sys
 
 HERE = pathlib.Path(__file__).resolve().parent
+
+RESULT_TAG = 'EVAL-RESULT '
+
+
+def read_result(stdout, nonce):
+    """Only the evaluator knows the per-run nonce (read from stdin before any submission code
+    loads), so a line printed by the submission cannot pass as the result."""
+    prefix = f'{RESULT_TAG}{nonce} '
+    found = [line[len(prefix):] for line in stdout.splitlines() if line.startswith(prefix)]
+    if len(found) != 1:
+        return {'status': 'environment_invalid', 'reason': f'expected exactly one authenticated evaluator result, got {len(found)}'}
+    return json.loads(found[0])
+
 
 def grade(submission_root):
     submission_root = pathlib.Path(submission_root).resolve()
@@ -9,16 +22,14 @@ def grade(submission_root):
         tmp = pathlib.Path(td)
         sub_src = tmp / 'sub_src'
         shutil.copytree(submission_root / 'src', sub_src)
+        nonce = secrets.token_hex(16)
         p = subprocess.run(
-            ['node', str(HERE / 'evaluator.mjs'), str(sub_src)],
-            capture_output=True, text=True, timeout=120
+            ['node', '--frozen-intrinsics', str(HERE / 'evaluator.mjs'), str(sub_src)],
+            input=nonce + '\n', capture_output=True, text=True, timeout=120
         )
         if p.returncode != 0:
             return {'status': 'environment_invalid', 'reason': (p.stderr or p.stdout)[-2000:] or 'evaluator exited nonzero'}
-        lines = [line for line in p.stdout.splitlines() if line.strip()]
-        if not lines:
-            return {'status': 'environment_invalid', 'reason': 'evaluator produced no output'}
-        return json.loads(lines[-1])
+        return read_result(p.stdout, nonce)
 
 if __name__ == '__main__':
     try:

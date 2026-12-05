@@ -1,6 +1,10 @@
+import { takeResultChannel } from './result-channel.mjs';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+
+// Taken before any submission code loads; see result-channel.mjs.
+const trusted = takeResultChannel();
 
 const [subDir] = process.argv.slice(2);
 const load = async (file) => import(pathToFileURL(path.join(subDir, file)).href);
@@ -923,7 +927,7 @@ await runItem('non_auto_strategies_and_same_tier_scoring', async () => {
   assert.equal(busy.trace[1].why, 'lessBusy');
 }, items, errors);
 
-console.log(JSON.stringify({
+trusted.emit(({
   status: 'graded',
   items,
   details: { errors },

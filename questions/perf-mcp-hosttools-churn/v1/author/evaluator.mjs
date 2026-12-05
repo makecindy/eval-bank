@@ -1,7 +1,11 @@
+import { takeResultChannel } from './result-channel.mjs';
 import assert from 'node:assert/strict';
 import { performance } from 'node:perf_hooks';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
+
+// Taken before any submission code loads; see result-channel.mjs.
+const trusted = takeResultChannel();
 
 const [subDir, baseDir] = process.argv.slice(2);
 
@@ -386,17 +390,17 @@ async function measureHeapKbPerCall(mod, calls = 200, rounds = 3) {
     await runCallBatch(mod, 24);
     const samples = [];
     for (let r = 0; r < rounds; r += 1) {
-      globalThis.gc();
-      globalThis.gc();
+      trusted.gc();
+      trusted.gc();
       let totalBytes = 0;
       let cleanCalls = 0;
-      let prev = process.memoryUsage().heapUsed;
+      let prev = trusted.memoryUsage().heapUsed;
       for (let i = 0; i < calls; i += 1) {
         const [server, tool, args] = CALL_PLAN[i % CALL_PLAN.length];
         const rt = mod.caller.createHostToolRuntime(server, BENCH_CALLER, `/tmp/eval-work-${i % 8}`);
         await rt.call(tool, args);
         await rt.close();
-        const cur = process.memoryUsage().heapUsed;
+        const cur = trusted.memoryUsage().heapUsed;
         if (cur >= prev) {
           totalBytes += cur - prev;
           cleanCalls += 1;
@@ -430,11 +434,11 @@ async function measureInterleavedSpeedup(rounds = 7, callsPerRound = 600) {
       let bMs;
       let sMs;
       if (baseFirst) {
-        const t0 = performance.now(); await runCallBatch(base, callsPerRound); bMs = performance.now() - t0;
-        const t1 = performance.now(); await runCallBatch(sub, callsPerRound); sMs = performance.now() - t1;
+        const t0 = trusted.now(); await runCallBatch(base, callsPerRound); bMs = trusted.now() - t0;
+        const t1 = trusted.now(); await runCallBatch(sub, callsPerRound); sMs = trusted.now() - t1;
       } else {
-        const t1 = performance.now(); await runCallBatch(sub, callsPerRound); sMs = performance.now() - t1;
-        const t0 = performance.now(); await runCallBatch(base, callsPerRound); bMs = performance.now() - t0;
+        const t1 = trusted.now(); await runCallBatch(sub, callsPerRound); sMs = trusted.now() - t1;
+        const t0 = trusted.now(); await runCallBatch(base, callsPerRound); bMs = trusted.now() - t0;
       }
       ratios.push(bMs / Math.max(sMs, 0.05));
     }
@@ -458,7 +462,7 @@ if (correctness_isolation && correctness_browser_and_invalidation && correctness
   }
 }
 
-console.log(JSON.stringify({
+trusted.emit(({
   status: 'graded',
   items: {
     correctness_isolation,

@@ -1,6 +1,10 @@
+import { takeResultChannel } from './result-channel.mjs';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+
+// Taken before any submission code loads; see result-channel.mjs.
+const trusted = takeResultChannel();
 
 const [subDir] = process.argv.slice(2);
 const responsesMod = await import(pathToFileURL(path.join(subDir, 'responses.mjs')).href);
@@ -570,7 +574,7 @@ await runItem('baseline_function_arg_repair', async () => {
   assert.equal(restored.output[0].arguments, '{"limit":25,"cursor":"7","weight":1.5}');
 }, items, errors);
 
-console.log(JSON.stringify({
+trusted.emit(({
   status: 'graded',
   items,
   details: { errors },

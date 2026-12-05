@@ -1,8 +1,12 @@
+import { takeResultChannel } from './result-channel.mjs';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { performance } from 'node:perf_hooks';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
+
+// Taken before any submission code loads; see result-channel.mjs.
+const trusted = takeResultChannel();
 
 const [subDir, baseDir] = process.argv.slice(2);
 const load = async (dir) => {
@@ -212,11 +216,11 @@ function interleavedSpeedup(baseFn, subFn, rounds = 7, warmups = 3) {
     const order = i % 2 === 0;
     let bMs, sMs;
     if (order) {
-      const t0 = performance.now(); baseFn(); bMs = performance.now() - t0;
-      const t1 = performance.now(); subFn(); sMs = performance.now() - t1;
+      const t0 = trusted.now(); baseFn(); bMs = trusted.now() - t0;
+      const t1 = trusted.now(); subFn(); sMs = trusted.now() - t1;
     } else {
-      const t1 = performance.now(); subFn(); sMs = performance.now() - t1;
-      const t0 = performance.now(); baseFn(); bMs = performance.now() - t0;
+      const t1 = trusted.now(); subFn(); sMs = trusted.now() - t1;
+      const t0 = trusted.now(); baseFn(); bMs = trusted.now() - t0;
     }
     ratios.push(bMs / Math.max(sMs, 0.01));
   }
@@ -252,7 +256,7 @@ if (correctness_framing && correctness_payload) {
   }
 }
 
-console.log(JSON.stringify({
+trusted.emit(({
   status: 'graded',
   items: { correctness_framing, correctness_payload, small_frame_guard },
   metrics: { pi_12mb_speedup, acp_12mb_speedup, payload_speedup },

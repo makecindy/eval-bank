@@ -1,3 +1,4 @@
+import { takeResultChannel } from './result-channel.mjs';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
@@ -5,6 +6,9 @@ import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+
+// Taken before any submission code loads; see result-channel.mjs.
+const trusted = takeResultChannel();
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const Q_ROOT = path.resolve(HERE, '..');
@@ -602,7 +606,7 @@ const publicSummary = publicResults.length === PUBLIC_PROFILES.length
   ? aggregateMetrics(publicResults)
   : null;
 
-console.log(JSON.stringify({
+trusted.emit(({
   status: 'graded',
   items: {
     gate_exact_delivery,

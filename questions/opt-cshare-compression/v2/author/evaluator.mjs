@@ -1,3 +1,4 @@
+import { takeResultChannel } from './result-channel.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
@@ -6,6 +7,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { pathToFileURL } from 'node:url';
+
+// Taken before any submission code loads; see result-channel.mjs.
+const trusted = takeResultChannel();
+const bufferCompare = Buffer.compare;
+const randomHex = (n) => crypto.randomBytes(n).toString('hex');
+const childNonce = randomHex(16);
 
 const [subSrcDir, corpusLoaderPath, publicCorpusPath, heldOutCorpusPath] = process.argv.slice(2);
 if (!subSrcDir || !corpusLoaderPath || !publicCorpusPath || !heldOutCorpusPath) {
@@ -262,17 +269,17 @@ for (const bundle of heldOutSuite.bundles) {
   heldOutRawTotal += rawBytes;
   try {
     const fp = fingerprintBundle(bundle);
-    const t0 = performance.now();
+    const t0 = trusted.now();
     const encoded = encodeArchive(bundle);
-    const encMs = performance.now() - t0;
+    const encMs = trusted.now() - t0;
     heldOutEncodeMs += encMs;
 
     verifyPlainHeader(encoded, `held-out/${bundle.name}`);
     assert.deepEqual(fingerprintBundle(bundle), fp, `held-out/${bundle.name}: input mutated`);
 
-    const t1 = performance.now();
+    const t1 = trusted.now();
     const decoded = decodeArchive(encoded);
-    const decMs = performance.now() - t1;
+    const decMs = trusted.now() - t1;
     heldOutDecodeMs += decMs;
 
     verifyDecodedMatches(decoded, fp, `held-out/${bundle.name}`);
@@ -311,7 +318,8 @@ if (heldOutEncodedRecords.length === heldOutSuite.bundles.length) {
 
 // 4. Stateless isolated child-process decode gate
 if (heldOutEncodedRecords.length === heldOutSuite.bundles.length) {
-  const isoRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'cshare-iso-decode-'));
+  // Real path: the permission model checks resolved paths (macOS temp dirs sit behind /var -> /private/var).
+  const isoRoot = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'cshare-iso-decode-')));
   try {
     const archiveDir = path.join(isoRoot, 'archives');
     const childWorkDir = path.join(isoRoot, 'child-cwd');
@@ -328,40 +336,69 @@ if (heldOutEncodedRecords.length === heldOutSuite.bundles.length) {
       await fs.writeFile(p, heldOutEncodedRecords[i].encoded);
       archivePaths.push(p);
     }
+    const runnerDir = path.join(isoRoot, 'runner');
+    const outDir = path.join(isoRoot, 'decoded');
+    await Promise.all([fs.mkdir(runnerDir, { recursive: true }), fs.mkdir(outDir, { recursive: true })]);
 
-    const runnerScript = path.join(isoRoot, 'decode-runner.mjs');
+    // The child only decodes and writes the bytes it produced; the parent compares them with the
+    // original entries. Under the permission model the child can read nothing but the runner, the
+    // codec and the archives, so decoding cannot fall back on the corpus files on disk.
+    const runnerScript = path.join(runnerDir, 'decode-runner.mjs');
     await fs.writeFile(
       runnerScript,
       [
-        "import crypto from 'node:crypto';",
         "import fs from 'node:fs';",
+        "import path from 'node:path';",
         "import { performance } from 'node:perf_hooks';",
         "import { pathToFileURL } from 'node:url';",
-        "const [codecFile, ...files] = process.argv.slice(2);",
+        "const nonce = fs.readFileSync(0, 'utf8').trim();",
+        "const readFileSync = fs.readFileSync;",
+        "const writeFileSync = fs.writeFileSync;",
+        "const writeSync = fs.writeSync;",
+        "const join = path.join;",
+        "const now = performance.now.bind(performance);",
+        "const concat = Buffer.concat;",
+        "const stringify = JSON.stringify;",
+        "const [codecFile, outDir, ...files] = process.argv.slice(2);",
         "const { decodeArchive } = await import(pathToFileURL(codecFile).href);",
-        "const out = [];",
         "let totalDecodeMs = 0;",
-        "for (const file of files) {",
-        "  const raw = fs.readFileSync(file);",
+        "for (let i = 0; i < files.length; i++) {",
+        "  const raw = readFileSync(files[i]);",
         "  const u8 = new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength);",
-        "  const t0 = performance.now();",
+        "  const t0 = now();",
         "  const res = decodeArchive(u8);",
-        "  totalDecodeMs += performance.now() - t0;",
+        "  totalDecodeMs += now() - t0;",
         "  if (!res || res.headerVersion !== 1 || !Array.isArray(res.entries)) {",
         "    throw new Error('Invalid decoded bundle structure');",
         "  }",
-        "  const fp = res.entries.map((e) => {",
+        "  const parts = [];",
+        "  const index = res.entries.map((e) => {",
         "    if (!(e.content instanceof Uint8Array)) throw new Error('Entry content must be Uint8Array');",
-        "    return { path: e.path, bytes: e.content.byteLength, sha256: crypto.createHash('sha256').update(e.content).digest('hex') };",
+        "    parts.push(e.content);",
+        "    return { path: e.path, bytes: e.content.byteLength };",
         "  });",
-        "  out.push({ file, headerVersion: res.headerVersion, entries: fp });",
+        "  writeFileSync(join(outDir, `bundle-${i}.json`), stringify({ headerVersion: res.headerVersion, index }));",
+        "  writeFileSync(join(outDir, `bundle-${i}.bin`), concat(parts));",
         "}",
-        "process.stdout.write(JSON.stringify({ totalDecodeMs, bundles: out }) + '\\n');",
+        "writeSync(1, `EVAL-RESULT ${nonce} ${stringify({ totalDecodeMs })}\\n`);",
       ].join('\n'),
       'utf8',
     );
 
-    const stdout = execFileSync(process.execPath, [runnerScript, codecPath, ...archivePaths], {
+    const nodeMajor = Number(process.versions.node.split('.')[0]);
+    const permissionFlag = nodeMajor >= 22 ? '--permission' : nodeMajor >= 20 ? '--experimental-permission' : null;
+    if (!permissionFlag) throw new Error('isolated decode needs Node.js >= 20 (permission model)');
+    const realSubSrcDir = await fs.realpath(subSrcDir);
+    const realCodecPath = path.join(realSubSrcDir, path.relative(subSrcDir, codecPath));
+    const sandboxFlags = [
+      '--frozen-intrinsics',
+      permissionFlag,
+      `--allow-fs-read=${runnerDir}`,
+      `--allow-fs-read=${realSubSrcDir}`,
+      `--allow-fs-read=${archiveDir}`,
+      `--allow-fs-write=${outDir}`,
+    ];
+    const stdout = execFileSync(process.execPath, [...sandboxFlags, runnerScript, realCodecPath, outDir, ...archivePaths], {
       cwd: childWorkDir,
       env: {
         PATH: process.env.PATH,
@@ -370,20 +407,35 @@ if (heldOutEncodedRecords.length === heldOutSuite.bundles.length) {
         TEMP: childTmpDir,
         TMP: childTmpDir,
       },
+      input: `${childNonce}\n`,
       encoding: 'utf8',
       timeout: 30_000,
       maxBuffer: 32 * 1024 * 1024,
+      stdio: ['pipe', 'pipe', 'pipe'],
     });
 
-    const parsed = JSON.parse(stdout.trim());
-    assert.equal(parsed.bundles.length, heldOutEncodedRecords.length);
+    const tag = `EVAL-RESULT ${childNonce} `;
+    const tagged = stdout.split('\n').filter((line) => line.startsWith(tag));
+    assert.equal(tagged.length, 1, 'isolated decode did not report exactly one authenticated result');
+    const parsed = JSON.parse(tagged[0].slice(tag.length));
     for (let i = 0; i < heldOutEncodedRecords.length; i++) {
-      assert.equal(parsed.bundles[i].headerVersion, 1);
-      assert.deepEqual(
-        parsed.bundles[i].entries,
-        heldOutEncodedRecords[i].fp,
-        `isolated decode mismatch on ${heldOutEncodedRecords[i].name}`,
-      );
+      const name = heldOutEncodedRecords[i].name;
+      const meta = JSON.parse(await fs.readFile(path.join(outDir, `bundle-${i}.json`), 'utf8'));
+      const bin = await fs.readFile(path.join(outDir, `bundle-${i}.bin`));
+      const original = heldOutSuite.bundles[i].entries;
+      assert.equal(meta.headerVersion, 1, `isolated decode header on ${name}`);
+      assert.equal(meta.index.length, original.length, `isolated decode entry count on ${name}`);
+      let off = 0;
+      for (let k = 0; k < original.length; k++) {
+        const want = original[k];
+        const wantBytes = typeof want.content === 'string' ? Buffer.from(want.content, 'utf8') : Buffer.from(want.content);
+        const got = meta.index[k];
+        assert.equal(got.path, want.path, `isolated decode path mismatch on ${name}#${k}`);
+        assert.equal(got.bytes, wantBytes.byteLength, `isolated decode size mismatch on ${name}#${k}`);
+        assert.equal(bufferCompare(bin.subarray(off, off + got.bytes), wantBytes), 0, `isolated decode content mismatch on ${name}#${k}`);
+        off += got.bytes;
+      }
+      assert.equal(off, bin.byteLength, `isolated decode trailing bytes on ${name}`);
     }
 
     // Ensure subSrcDir was not modified as a side-channel during encode/decode
@@ -394,7 +446,8 @@ if (heldOutEncodedRecords.length === heldOutSuite.bundles.length) {
     details.isolatedDecodeMs = Number(parsed.totalDecodeMs.toFixed(1));
   } catch (err) {
     gate_stateless_isolated_decode = false;
-    errors.push(`stateless_decode: ${err.message}`);
+    const stderrTail = typeof err.stderr === 'string' && err.stderr ? ` | stderr: ${err.stderr.slice(-600)}` : '';
+    errors.push(`stateless_decode: ${err.message.split('\n')[0].slice(0, 200)}${stderrTail}`);
   } finally {
     await fs.rm(isoRoot, { recursive: true, force: true });
   }
@@ -428,7 +481,7 @@ details = {
   errors,
 };
 
-console.log(JSON.stringify({
+trusted.emit(({
   status: 'graded',
   items: {
     gate_exact_lossless,

@@ -1,3 +1,4 @@
+import { takeResultChannel } from './result-channel.mjs';
 /**
  * Trusted evaluator for `opt-routing-cost-sim@v1`.
  *
@@ -22,6 +23,9 @@ import {
   PUBLIC_SCENARIOS,
   generateWorkload,
 } from '../candidate/sim/workload-generator.mjs';
+
+// Taken before any submission code loads; see result-channel.mjs.
+const trusted = takeResultChannel();
 
 const [subSrcDir] = process.argv.slice(2);
 if (!subSrcDir) {
@@ -323,7 +327,7 @@ const totalCostUsd = heldOutCount === HELD_OUT_SCENARIOS.length
   ? Number((heldOutCostSum / heldOutCount).toFixed(2))
   : 1_000_000;
 
-console.log(JSON.stringify({
+trusted.emit(({
   status: 'graded',
   items: {
     gate_all_served: allServed,

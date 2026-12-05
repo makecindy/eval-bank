@@ -3,6 +3,15 @@ import { fileURLToPath } from 'node:url';
 
 import { loadPublicTrace } from '../lib/trace-loader.mjs';
 import { runIsolatedTrace } from '../lib/rpc-harness.mjs';
+import { realpathSync } from 'node:fs';
+
+function isMainModule() {
+  try {
+    return Boolean(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url);
+  } catch {
+    return false;
+  }
+}
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SRC_DIR = path.resolve(HERE, '../src');
@@ -35,7 +44,7 @@ export async function runBenchmark() {
   };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMainModule()) {
   const result = await runBenchmark();
   console.log(JSON.stringify(result, null, 2));
 }

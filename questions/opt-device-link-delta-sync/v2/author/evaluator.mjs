@@ -1,3 +1,4 @@
+import { takeResultChannel } from './result-channel.mjs';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
@@ -9,6 +10,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { loadTrace } from '../candidate/lib/trace-loader.mjs';
 import { generateHeldoutTrace as generateStressTrace } from './stress-trace.mjs';
+
+// Taken before any submission code loads; see result-channel.mjs.
+const trusted = takeResultChannel();
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const MAX_ROUNDS = 4;
@@ -77,7 +81,7 @@ async function auditSubmissionSource(dir) {
 class SandboxedWorker {
   constructor(scriptPath, args, sandboxDir) {
     const nodeFlags = NODE_MAJOR >= 22
-      ? ['--permission', `--allow-fs-read=${subDir}`, `--allow-fs-read=${authorDir}`]
+      ? ['--permission', `--allow-fs-read=${subDir}`, `--allow-fs-read=${scriptPath}`]
       : [];
     this.child = spawn(process.execPath, [...nodeFlags, scriptPath, ...args], {
       cwd: sandboxDir,
@@ -263,7 +267,7 @@ async function runSandboxedTrace(trace, { verifyImmutable = false } = {}) {
     }
   }
 
-  const t0 = performance.now();
+  const t0 = trusted.now();
   try {
     await spawnHost();
     await spawnClient(null);
@@ -355,7 +359,7 @@ async function runSandboxedTrace(trace, { verifyImmutable = false } = {}) {
       }
     }
 
-    stats.elapsedMs = Math.round(performance.now() - t0);
+    stats.elapsedMs = Math.round(trusted.now() - t0);
     // Confirm zero PID overlap between host and client processes
     for (const p of hostPids) {
       assert.ok(!clientPids.has(p), 'Host and Client shared a PID');
@@ -655,7 +659,7 @@ gate_exact_json_parity = auditOk && edgeOk && publicOk && heldoutOk;
 
 const total_wire_bytes = heldoutOk ? heldoutStats.totalWireBytes : 100_000_000;
 
-console.log(JSON.stringify({
+trusted.emit(({
   status: 'graded',
   items: {
     gate_exact_json_parity,

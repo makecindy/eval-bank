@@ -1,8 +1,12 @@
+import { takeResultChannel } from './result-channel.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+
+// Taken before any submission code loads; see result-channel.mjs.
+const trusted = takeResultChannel();
 
 const [subDir] = process.argv.slice(2);
 const [rateLimitMod, statusMod, watchMod] = await Promise.all([
@@ -1020,7 +1024,7 @@ try {
 
 const gate_real_updates = unitRealUpdatesOk && simResult.missedUpdateCount === 0 && (simResult.lateUpdateCount ?? 0) === 0;
 
-console.log(JSON.stringify({
+trusted.emit(({
   status: 'graded',
   items: {
     gate_real_updates,
