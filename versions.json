@@ -130,70 +130,70 @@
     "revision": "v1",
     "importOnly": false,
     "sourceManifestSha256": "a7dc5431240be54299765f3c13442e33dd436e30b2e7fdd3be8de2d6cd585806",
-    "publishedRuntime": false
+    "publishedRuntime": true
   },
   {
     "id": "perf-mobile-home-heat",
     "revision": "v1",
     "importOnly": false,
     "sourceManifestSha256": "996df5e398158bed768b020fd53559a15fc5b7c79b582f954cf39816d1949a77",
-    "publishedRuntime": false
+    "publishedRuntime": true
   },
   {
     "id": "perf-mcp-hosttools-churn",
     "revision": "v1",
     "importOnly": false,
     "sourceManifestSha256": "567212bac414be4cbd8b49183426cee3e877b5416abaf94b62e99e93b4d9030d",
-    "publishedRuntime": false
+    "publishedRuntime": true
   },
   {
     "id": "perf-github-api-budget",
     "revision": "v1",
     "importOnly": false,
     "sourceManifestSha256": "c9ab6be3153ba01103c4a6c0cf087f3a3e97bc36f7241e35ac9b4895bda1fa34",
-    "publishedRuntime": false
+    "publishedRuntime": true
   },
   {
     "id": "mcp-apps-exact-origin",
     "revision": "v1",
     "importOnly": false,
     "sourceManifestSha256": "2eccdf908066e0427482342548c426fbfa09a665c3d3f1b68b95b0d1522fda3f",
-    "publishedRuntime": false
+    "publishedRuntime": true
   },
   {
     "id": "codex-namespace-tool-collision",
     "revision": "v1",
     "importOnly": false,
     "sourceManifestSha256": "52e9e19c635069c44beb99284bb0ebc81227f42aeede2e7cb794293a24ddb0e7",
-    "publishedRuntime": false
+    "publishedRuntime": true
   },
   {
     "id": "smart-routing-three-tiers",
     "revision": "v1",
     "importOnly": false,
     "sourceManifestSha256": "d9ca501c15619cea79ad6546b3b814268fecc51485a808a1444dd45224f215e5",
-    "publishedRuntime": false
+    "publishedRuntime": true
   },
   {
     "id": "opt-cshare-compression",
     "revision": "v2",
     "importOnly": false,
     "sourceManifestSha256": "14fc19321b3ddfa13924e24ad5ac89915d97d41374617047a80d11a8372811f7",
-    "publishedRuntime": false
+    "publishedRuntime": true
   },
   {
     "id": "opt-device-link-delta-sync",
     "revision": "v2",
     "importOnly": false,
     "sourceManifestSha256": "6cad8a1452dc8887c7de2f569a856a688f03f4a7f9ce8f5976a026eba65971ad",
-    "publishedRuntime": false
+    "publishedRuntime": true
   },
   {
     "id": "opt-relay-congestion-scheduler",
     "revision": "v2",
     "importOnly": false,
     "sourceManifestSha256": "41c9d500e814b42717c6aa9eaf56e1d008fa352e85933d4f0ca962f9750c6d9a",
-    "publishedRuntime": false
+    "publishedRuntime": true
   },
   {
     "id": "opt-cshare-compression",
