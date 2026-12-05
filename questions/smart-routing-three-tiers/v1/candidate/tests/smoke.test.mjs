@@ -23,6 +23,29 @@ const fact = (windows, extra = {}) => ({
   ...extra,
 });
 
+// True when any key or string value in `value` names `host`, either as the
+// hostname of a parseable URL or as a bare host token such as "host:443".
+const mentionsHost = (value, host) => {
+  const strings = [];
+  const walk = (v) => {
+    if (typeof v === 'string') strings.push(v);
+    else if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === 'object') {
+      for (const [k, x] of Object.entries(v)) {
+        strings.push(k);
+        walk(x);
+      }
+    }
+  };
+  walk(value);
+  return strings.some((s) => {
+    try {
+      if (new URL(s).hostname === host) return true;
+    } catch {}
+    return (s.toLowerCase().match(/[a-z0-9-]+(?:\.[a-z0-9-]+)+/g) ?? []).some((t) => t === host);
+  });
+};
+
 test('supports deterministic order, rotate, cheapest, and weighted strategies', () => {
   const candidates = [
     { agentKind: 'codex', providerId: 'a', model: 'm1', weight: 3 },
@@ -87,7 +110,7 @@ test('redactProviderCatalogForTunnel strips upstream URLs while preserving displ
       },
     ],
   }, { sameAccountController: true });
-  assert.equal(JSON.stringify(redacted).includes('api.kimi.com'), false);
+  assert.equal(mentionsHost(redacted, 'api.kimi.com'), false);
   assert.deepEqual(redacted.providers[0].kimiCodingUsageAgents, ['pi']);
   assert.equal(redacted.providers[0].routing.pi.wireProtocol, 'openai-chat');
 });

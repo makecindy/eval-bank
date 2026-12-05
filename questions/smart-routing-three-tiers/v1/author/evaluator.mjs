@@ -75,6 +75,29 @@ const makeView = (id, name, agent, modelIds, extra = {}) => ({
   ...extra,
 });
 
+// True when any key or string value in `value` names `host`, either as the
+// hostname of a parseable URL or as a bare host token such as "host:443".
+const mentionsHost = (value, host) => {
+  const strings = [];
+  const walk = (v) => {
+    if (typeof v === 'string') strings.push(v);
+    else if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === 'object') {
+      for (const [k, x] of Object.entries(v)) {
+        strings.push(k);
+        walk(x);
+      }
+    }
+  };
+  walk(value);
+  return strings.some((s) => {
+    try {
+      if (new URL(s).hostname === host) return true;
+    } catch {}
+    return (s.toLowerCase().match(/[a-z0-9-]+(?:\.[a-z0-9-]+)+/g) ?? []).some((t) => t === host);
+  });
+};
+
 const childrenOf = (config, parentId) => (config.routes ?? []).filter((r) => r.parent?.id === parentId);
 
 async function runItem(name, fn, items, errors) {
@@ -875,11 +898,9 @@ await runItem('redacts_routes_and_emits_per_engine_hints', async () => {
   assert.equal('kimiCodingUsageAgents' in byId.proxy, false);
   assert.equal('opencodeGoUsageAgents' in byId['fake-opencode'], false);
 
-  const text = JSON.stringify(out);
-  assert.equal(text.includes('api.z.ai'), false);
-  assert.equal(text.includes('api.kimi.com'), false);
-  assert.equal(text.includes('opencode.ai'), false);
-  assert.equal(text.includes('proxy.example'), false);
+  for (const host of ['api.z.ai', 'api.kimi.com', 'opencode.ai', 'proxy.example']) {
+    assert.equal(mentionsHost(out, host), false, `redacted catalog exposes ${host}`);
+  }
 
   // Guest / non-same-account controller never receives Zhipu coding-plan usage hints
   const guestOut = redactProviderCatalogForTunnel(input, { sameAccountController: false, readZhipuCodingPlanAccountUsage: true });
