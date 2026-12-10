@@ -222,5 +222,26 @@
     "importOnly": false,
     "sourceManifestSha256": "b6e52bda733444a14edc85a826cb5d8f441864512b95aaf5040679c92c3739db",
     "publishedRuntime": false
+  },
+  {
+    "id": "perf-jsonl-hotpaths",
+    "revision": "v2",
+    "importOnly": false,
+    "sourceManifestSha256": "dff44c44d3cfb694f0f9e744c1b54c55c8bf8192c3c29a5ae75bc42adac79da7",
+    "publishedRuntime": false
+  },
+  {
+    "id": "perf-github-api-budget",
+    "revision": "v2",
+    "importOnly": false,
+    "sourceManifestSha256": "2e3f0d12214742ddcdf3fb3c5eabfa405338effaa116d794e79638a5c488cb9f",
+    "publishedRuntime": false
+  },
+  {
+    "id": "opt-device-link-delta-sync",
+    "revision": "v3",
+    "importOnly": false,
+    "sourceManifestSha256": "f22a8a40544873a046063f9231367a56530716b996331469f15eada661c186e6",
+    "publishedRuntime": false
   }
 ]

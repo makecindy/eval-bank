@@ -1,0 +1,87 @@
+{
+  "id": "perf-github-api-budget",
+  "revision": "v2",
+  "scoringVersion": "metric-v1",
+  "title": "GitHub PR 状态轮询与跟进防限流优化",
+  "status": "calibrated",
+  "changeNote": "v2: tightens api_quota_points target from 200 to 90 pts and wasted_busy_merged_calls target from 10 to 2 calls so strong ETag/coalescing strategies separate above the v1 ceiling (115–135 pts all saturated at 1.00 in v1).",
+  "environment": "any",
+  "sourceRepo": "https://github.com/makecindy/cindy",
+  "sourceLicense": "Apache-2.0",
+  "sourceCommit": "325a0d39ff60b9caacf434805061802269ada4d1",
+  "graderCommand": [
+    "python3",
+    "-B",
+    "author/grade.py",
+    "{candidateRoot}",
+    "{outputJson}"
+  ],
+  "groups": [
+    {
+      "id": "quota_efficiency",
+      "weight": "1/2",
+      "mode": "metric",
+      "gate": [
+        "gate_real_updates",
+        "gate_refresh_penetrates",
+        "gate_partial_error_isolation",
+        "gate_auth_401_short_circuit",
+        "gate_account_switch_isolation",
+        "gate_atomic_rate_limit_write"
+      ],
+      "metric": {
+        "id": "api_quota_points",
+        "label": "48h billable API points",
+        "unit": "pts",
+        "direction": "lower",
+        "baseline": 50000,
+        "target": 90,
+        "scale": "log"
+      }
+    },
+    {
+      "id": "waste_elimination",
+      "weight": "1/4",
+      "mode": "metric",
+      "gate": [
+        "gate_real_updates",
+        "gate_refresh_penetrates",
+        "gate_partial_error_isolation",
+        "gate_auth_401_short_circuit",
+        "gate_account_switch_isolation",
+        "gate_atomic_rate_limit_write"
+      ],
+      "metric": {
+        "id": "wasted_busy_merged_calls",
+        "label": "Wasted busy/merged calls",
+        "unit": "calls",
+        "direction": "lower",
+        "baseline": 4000,
+        "target": 2,
+        "scale": "log"
+      }
+    },
+    {
+      "id": "rate_limit_safety",
+      "weight": "1/4",
+      "mode": "metric",
+      "gate": [
+        "gate_real_updates",
+        "gate_refresh_penetrates",
+        "gate_partial_error_isolation",
+        "gate_auth_401_short_circuit",
+        "gate_account_switch_isolation",
+        "gate_atomic_rate_limit_write"
+      ],
+      "metric": {
+        "id": "rate_limit_breaches",
+        "label": "Rate-limit 429 breaches",
+        "unit": "hits",
+        "direction": "lower",
+        "baseline": 30000,
+        "target": 0,
+        "scale": "linear"
+      }
+    }
+  ]
+}
