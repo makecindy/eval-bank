@@ -1,0 +1,88 @@
+{
+  "id": "cindy-eval-v3-20261210",
+  "rule": "equal-question-mean-v1",
+  "platform": "any",
+  "description": "Cindy Eval Bank v3 (cross-platform): 10 high-discrimination tasks extracted from open-source makecindy/cindy (Apache-2.0). Replaces the saturated mcp-apps-exact-origin@v1 (6/6 100%) with the deterministic multi-account quota & prompt-cache cost-routing simulation (opt-routing-cost-sim@v1), tightens opt-device-link-delta-sync@v3 to the measured cross-restart persistent Brotli-11 floor (66.7 KB), recalibrates perf-jsonl-hotpaths@v2 (50× payload target, >=0.85 small-frame guard, 11-round trimmed-mean timing) and perf-github-api-budget@v2 (90-pt target). Pure Node.js ESM (official grading needs Node.js >= 20) + Python 3, zero external npm dependencies.",
+  "questions": [
+    {
+      "id": "perf-jsonl-hotpaths",
+      "revision": "v2",
+      "kind": "metric",
+      "sourcePr": "#15565",
+      "sourceCommit": "04b6fd217d88f8f613402555e1336a14036d30de",
+      "manifestSha256": "dff44c44d3cfb694f0f9e744c1b54c55c8bf8192c3c29a5ae75bc42adac79da7"
+    },
+    {
+      "id": "perf-mobile-home-heat",
+      "revision": "v1",
+      "kind": "metric",
+      "sourcePr": "#15544",
+      "sourceCommit": "3a8ae6d6cdf55432f6f99852075a99af19abcfd6",
+      "manifestSha256": "996df5e398158bed768b020fd53559a15fc5b7c79b582f954cf39816d1949a77"
+    },
+    {
+      "id": "perf-mcp-hosttools-churn",
+      "revision": "v1",
+      "kind": "metric",
+      "sourcePr": "#15602",
+      "sourceCommit": "ca8c88794cdbdfaad6950b7f1160bb1b271f2ba4",
+      "manifestSha256": "567212bac414be4cbd8b49183426cee3e877b5416abaf94b62e99e93b4d9030d"
+    },
+    {
+      "id": "perf-github-api-budget",
+      "revision": "v2",
+      "kind": "metric",
+      "sourcePr": "#14157",
+      "sourceCommit": "325a0d39ff60",
+      "manifestSha256": "2e3f0d12214742ddcdf3fb3c5eabfa405338effaa116d794e79638a5c488cb9f"
+    },
+    {
+      "id": "codex-namespace-tool-collision",
+      "revision": "v1",
+      "kind": "root-cause",
+      "sourcePr": "#14563",
+      "sourceCommit": "793ac48b",
+      "manifestSha256": "52e9e19c635069c44beb99284bb0ebc81227f42aeede2e7cb794293a24ddb0e7"
+    },
+    {
+      "id": "smart-routing-three-tiers",
+      "revision": "v1",
+      "kind": "root-cause",
+      "sourcePr": "#15050",
+      "sourceCommit": "f79d9173",
+      "manifestSha256": "d9ca501c15619cea79ad6546b3b814268fecc51485a808a1444dd45224f215e5"
+    },
+    {
+      "id": "opt-cshare-compression",
+      "revision": "v2",
+      "kind": "metric",
+      "sourceModule": "apps/desktop/src/main/session-share/{sessionShareExport,xdtshareFormat.pure}.ts",
+      "sourceCommit": "28492cd2439300c7e461c742091cbd85f4d157e7",
+      "manifestSha256": "14fc19321b3ddfa13924e24ad5ac89915d97d41374617047a80d11a8372811f7"
+    },
+    {
+      "id": "opt-device-link-delta-sync",
+      "revision": "v3",
+      "kind": "metric",
+      "sourceModule": "packages/device-link/src/{invokeDelta,invokeTransfer,historyViewDelta,sessionMessageReuse}.ts",
+      "sourceCommit": "28492cd2439300c7e461c742091cbd85f4d157e7",
+      "manifestSha256": "f22a8a40544873a046063f9231367a56530716b996331469f15eada661c186e6"
+    },
+    {
+      "id": "opt-relay-congestion-scheduler",
+      "revision": "v2",
+      "kind": "metric",
+      "sourceModule": "packages/device-link/src/{congestionSendBudget,invokeScheduler,transport}.ts + packages/agent-net-core/sim/src/lib.rs",
+      "sourceCommit": "28492cd2439300c7e461c742091cbd85f4d157e7",
+      "manifestSha256": "41c9d500e814b42717c6aa9eaf56e1d008fa352e85933d4f0ca962f9750c6d9a"
+    },
+    {
+      "id": "opt-routing-cost-sim",
+      "revision": "v1",
+      "kind": "metric",
+      "sourceModule": "apps/desktop/src/main/model-groups/{pick,turnRouting}.ts + provider-group/scheduler.ts + usage/turnCostCalculator.ts",
+      "sourceCommit": "28492cd2439300c7e461c742091cbd85f4d157e7",
+      "manifestSha256": "b6e52bda733444a14edc85a826cb5d8f441864512b95aaf5040679c92c3739db"
+    }
+  ]
+}

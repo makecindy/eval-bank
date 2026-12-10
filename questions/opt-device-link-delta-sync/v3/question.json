@@ -1,0 +1,41 @@
+{
+  "id": "opt-device-link-delta-sync",
+  "revision": "v3",
+  "scoringVersion": "metric-v1",
+  "title": "跨设备 RPC 结构化增量同步与冷缓存调和优化",
+  "status": "calibrated",
+  "changeNote": "v3: keeps the exact v2 real phone recordings (162 public / 164 held-out reads) and parity/isolation gates, and tightens the scoring target from the per-connection reset floor (123,500 B, which frontier persistent protocols all saturated at 1.00 with 72.6–90.2 KB) to the measured whole-session persistent Brotli-11 floor across restarts (66,386 B + 2 B/read = 66,700 B). Reference adds Brotli-11 frame compression so calibration clears the 0.50 floor cleanly.",
+  "environment": "any",
+  "sourceRepo": "https://github.com/makecindy/cindy",
+  "sourceLicense": "Apache-2.0",
+  "sourceCommit": "28492cd2439300c7e461c742091cbd85f4d157e7",
+  "graderCommand": [
+    "python3",
+    "-B",
+    "author/grade.py",
+    "{candidateRoot}",
+    "{outputJson}"
+  ],
+  "groups": [
+    {
+      "id": "wire_efficiency",
+      "weight": "1",
+      "mode": "metric",
+      "gate": [
+        "gate_exact_json_parity",
+        "gate_process_isolation",
+        "gate_reconnect_and_drift",
+        "gate_wire_sanity"
+      ],
+      "metric": {
+        "id": "total_wire_bytes",
+        "label": "Held-out real phone session wire bytes",
+        "unit": "B",
+        "direction": "lower",
+        "baseline": 447183,
+        "target": 66700,
+        "scale": "log"
+      }
+    }
+  ]
+}
