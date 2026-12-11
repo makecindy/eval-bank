@@ -313,6 +313,30 @@ const checks = {
     const msgIdx = evs.findIndex((e) => e.event === 'content_block_delta' && e.data.delta.type === 'text_delta');
     const mdIdx = evs.findIndex((e) => e.event === 'message_delta');
     assert.ok(msgIdx > 0 && msgIdx < mdIdx);
+
+    // Truncated stream with interleaved deferred tool calls must drain each deferred block's
+    // deltas and done in full before opening the next deferred block (never drop args deltas).
+    const trTrunc = new SseTranslator('chatgpt/gpt-5');
+    const truncEvs = [
+      ...trTrunc.push({ type: 'response.created', response: { id: 'r_par_trunc', model: 'gpt-5' } }),
+      ...trTrunc.push({ type: 'response.output_item.added', output_index: 0, item: { type: 'function_call', call_id: 't0', name: 'f0' } }),
+      ...trTrunc.push({ type: 'response.function_call_arguments.delta', output_index: 0, delta: '{"a":1' }),
+      // Interleaved deferred events while t0 stays open (stream truncates before t0 finishes!)
+      ...trTrunc.push({ type: 'response.output_item.added', output_index: 1, item: { type: 'function_call', call_id: 't1', name: 'f1' } }),
+      ...trTrunc.push({ type: 'response.output_item.added', output_index: 2, item: { type: 'function_call', call_id: 't2', name: 'f2' } }),
+      ...trTrunc.push({ type: 'response.function_call_arguments.delta', output_index: 1, delta: '{"x":2}' }),
+      ...trTrunc.push({ type: 'response.output_item.done', output_index: 1, item: { type: 'function_call', call_id: 't1', name: 'f1', arguments: '{"x":2}' } }),
+      ...trTrunc.finish(),
+    ];
+    const truncCol = collectStrictBlocks(truncEvs);
+    assert.equal(truncCol.sawError, true, 'truncated interleaved stream must emit error');
+    assert.equal(truncCol.sawStop, false, 'truncated interleaved stream must not emit message_stop');
+    assert.equal(truncCol.blocks.length, 3);
+    assert.equal(truncCol.blocks[0].id, 't0');
+    assert.equal(truncCol.blocks[0].args, '{"a":1');
+    assert.equal(truncCol.blocks[1].id, 't1');
+    assert.equal(truncCol.blocks[1].args, '{"x":2}', 'forced deferred drain must preserve t1 input_json_delta before opening t2');
+    assert.equal(truncCol.blocks[2].id, 't2');
   },
 
   // 6. Duplicate output_item.added idempotency + function_call arguments tail backfill

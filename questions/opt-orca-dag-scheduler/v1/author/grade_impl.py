@@ -75,12 +75,15 @@ def run_evaluator(cmd, nonce, timeout):
 def grade(submission_root):
     submission_root = pathlib.Path(submission_root).resolve()
     src_dir = submission_root / 'src'
-    if not src_dir.is_dir():
+    if src_dir.is_symlink() or not src_dir.is_dir():
         return zero_graded_result('submission src/ directory missing')
     with tempfile.TemporaryDirectory(prefix='eval-opt-orca-dag-') as td:
         tmp = pathlib.Path(td)
         sub_src = tmp / 'sub_src'
-        shutil.copytree(src_dir, sub_src)
+        shutil.copytree(src_dir, sub_src, symlinks=True)
+        pkg_file = sub_src / 'package.json'
+        if not pkg_file.exists():
+            pkg_file.write_text('{"type":"module"}\n')
         nonce = secrets.token_hex(16)
         return run_evaluator(
             ['node', '--frozen-intrinsics', str(HERE / 'evaluator.mjs'), str(sub_src)],

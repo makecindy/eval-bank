@@ -42,6 +42,13 @@ if (!rawSubDir) {
   process.exit(2);
 }
 
+// Load author-owned traces before enabling the submission crash guard, so missing or
+// corrupt author fixtures report environment_invalid instead of grading the submission 0%.
+const authorDir = await fs.realpath(HERE);
+const pubTrace = loadTrace(PUBLIC_TRACE_FILE);
+const stressTrace = generateStressTrace();
+const hoTrace = loadTrace(HELDOUT_TRACE_FILE);
+
 trusted.markSubmissionStart();
 trusted.installCrashGuard((reason) => ({
   status: 'graded',
@@ -59,7 +66,6 @@ trusted.installCrashGuard((reason) => ({
 }));
 
 const subDir = await fs.realpath(rawSubDir);
-const authorDir = await fs.realpath(HERE);
 
 const FORBIDDEN_MODULES = [
   'fs', 'fs/promises', 'net', 'http', 'https', 'http2', 'dgram', 'tls', 'dns',
@@ -619,7 +625,6 @@ let publicOk = false;
 let publicStats = null;
 if (auditOk) {
   try {
-    const pubTrace = loadTrace(PUBLIC_TRACE_FILE);
     const pubRes = await runSandboxedTrace(pubTrace, { verifyImmutable: false });
     publicStats = pubRes.stats;
     assert.equal(pubRes.stats.rpcCount, pubTrace.meta.totalRpcs);
@@ -639,7 +644,6 @@ let stressClientSpawns = 0;
 let stressMaxPersistent = 0;
 if (auditOk) {
   try {
-    const stressTrace = generateStressTrace();
     const stressRes = await runSandboxedTrace(stressTrace, { verifyImmutable: false });
     stressHostSpawns = stressRes.hostSpawnCount;
     stressClientSpawns = stressRes.clientSpawnCount;
@@ -659,7 +663,6 @@ let heldoutStats = null;
 let heldoutMeta = null;
 if (auditOk) {
   try {
-    const hoTrace = loadTrace(HELDOUT_TRACE_FILE);
     heldoutMeta = hoTrace.meta;
     const hoRes = await runSandboxedTrace(hoTrace, { verifyImmutable: false });
     heldoutStats = hoRes.stats;

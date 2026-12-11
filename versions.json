@@ -248,7 +248,7 @@
     "id": "opt-orca-dag-scheduler",
     "revision": "v1",
     "importOnly": false,
-    "sourceManifestSha256": "3e736f4e25ef361bc4a85879b386c561c736a2e654f1b9be398c3470ef83f960",
+    "sourceManifestSha256": "e5c31ade965f4da02059f496e2da50e47d617c96d0ea62c151ff5bffbb718f5f",
     "publishedRuntime": true
   },
   {
@@ -283,35 +283,35 @@
     "id": "bridge-sse-protocol-fidelity",
     "revision": "v1",
     "importOnly": false,
-    "sourceManifestSha256": "84befa49444a02beb4bb1a7367afcd539c5b77db05c6ff83d72f876b2c609f13",
+    "sourceManifestSha256": "3af119a1dd2ddc1f9da803e13d4764830f3ded64792807c36014a43ca58f076f",
     "publishedRuntime": true
   },
   {
     "id": "opt-cshare-compression",
     "revision": "v3",
     "importOnly": false,
-    "sourceManifestSha256": "d3bc9acab8ec60ef5a8f37c103a6c17b3fdfa3b8671f8beba076f740851b08a5",
+    "sourceManifestSha256": "a2111d6faa84e7265a98fce7ade3e4c0c201ac844406d371a3db27069251f0d9",
     "publishedRuntime": true
   },
   {
     "id": "opt-device-link-delta-sync",
     "revision": "v4",
     "importOnly": false,
-    "sourceManifestSha256": "748b8dcda07cfa2ef251cf4e9aa4c65f7b383a5797c89a7886acf6e223072675",
+    "sourceManifestSha256": "d588bf6601e0cba7f0c68137efe51a65a2e4026711525963fd9c85ae03d02aef",
     "publishedRuntime": true
   },
   {
     "id": "opt-relay-congestion-scheduler",
     "revision": "v3",
     "importOnly": false,
-    "sourceManifestSha256": "782090739dcfa4fdc8937b7465f3aa823634ade6e4f13a26e1d330b93a14c6b1",
+    "sourceManifestSha256": "e1e1eee69fcd8900efb2e07396b369b707dad9fb50928cba7f6c8081f56a715b",
     "publishedRuntime": true
   },
   {
     "id": "opt-routing-cost-sim",
     "revision": "v3",
     "importOnly": false,
-    "sourceManifestSha256": "1f8dfa890b0833d03746470d0946ecb051ef6ab5ca65ff075eae99d32e4b7943",
+    "sourceManifestSha256": "71c9978ebd68be6ae9a96ef4c039f3a30c18d552fa8decced66b3065cc6cd3e7",
     "publishedRuntime": true
   }
 ]

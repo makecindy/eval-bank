@@ -743,9 +743,9 @@ export function encodeArchive(bundle) {
 
   writeVarint(meta, keys.length);
   for (let i = 0; i < keys.length; i++) {
-    const kb = Buffer.from(keys[i], 'utf8');
-    writeVarint(meta, kb.length);
-    dataChunks.push(kb);
+    const ep = encodePath(keys[i]);
+    writeVarint(meta, ep.buf.length * 2 + ep.enc);
+    dataChunks.push(ep.buf);
   }
 
   writeVarint(meta, shapes.length);
@@ -789,9 +789,9 @@ export function encodeArchive(bundle) {
   writeVarint(meta, intCols.length);
   const intColPaths = Array.from(intColMap.keys());
   for (let i = 0; i < intCols.length; i++) {
-    const pb = Buffer.from(intColPaths[i], 'utf8');
-    writeVarint(meta, pb.length);
-    dataChunks.push(pb);
+    const ep = encodePath(intColPaths[i]);
+    writeVarint(meta, ep.buf.length * 2 + ep.enc);
+    dataChunks.push(ep.buf);
     const vals = intCols[i];
     writeVarint(meta, vals.length);
     let prev = 0;
@@ -927,7 +927,10 @@ export function decodeArchive(bytes) {
 
   const keyCount = readVarint(metaBuf, m);
   const keys = new Array(keyCount);
-  for (let i = 0; i < keyCount; i++) keys[i] = takeData(readVarint(metaBuf, m)).toString('utf8');
+  for (let i = 0; i < keyCount; i++) {
+    const km = readVarint(metaBuf, m);
+    keys[i] = decodePath(takeData(Math.floor(km / 2)), km & 1);
+  }
 
   const shapeCount = readVarint(metaBuf, m);
   const shapes = new Array(shapeCount);
@@ -971,7 +974,8 @@ export function decodeArchive(bytes) {
   const intColCount = readVarint(metaBuf, m);
   const intColMap = new Map();
   for (let i = 0; i < intColCount; i++) {
-    const pathKey = takeData(readVarint(metaBuf, m)).toString('utf8');
+    const pm = readVarint(metaBuf, m);
+    const pathKey = decodePath(takeData(Math.floor(pm / 2)), pm & 1);
     const vc = readVarint(metaBuf, m);
     const vals = new Array(vc);
     let prev = 0;

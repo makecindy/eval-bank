@@ -34,21 +34,6 @@ if (!subSrcDir || !corpusLoaderPath || !publicCorpusPath || !heldOutCorpusPath) 
   throw new Error('Usage: node evaluator.mjs <subSrcDir> <corpusLoaderPath> <publicCorpus> <heldOutCorpus>');
 }
 
-trusted.markSubmissionStart();
-trusted.installCrashGuard((reason) => ({
-  status: 'graded',
-  items: {
-    gate_exact_lossless: false,
-    gate_stateless_isolated_decode: false,
-    gate_header_and_limits: false,
-  },
-  metrics: {
-    archive_bytes_solid: 3398503,
-    archive_bytes_structural: 1955000,
-  },
-  details: { submissionCrash: reason },
-}));
-
 // Product budget: exporting ~1 MB of session data within ~2 s and importing it within ~1 s
 // on the grading machine (held-out corpus is ~12 MB raw).
 const ENCODE_LIMIT_MS = 24_000;
@@ -173,6 +158,13 @@ function buildAdversarialBundles(createDeterministicRng) {
       { path: 'no-eol.jsonl', content: Buffer.from('{"a":1}\n{"a":2}', 'utf8') },
       { path: 'pretty4.json', content: Buffer.from('{\n    "a": 1,\n    "b": [1.0, -0]\n}\n', 'utf8') },
       { path: 'dup-keys.json', content: Buffer.from('{"k":1,"k":2}\n', 'utf8') },
+      {
+        path: 'surrogate-keys.json',
+        content: Buffer.from(
+          '{"\\ud800":42,"\\udfff":"\\ud800","normal":"padding-to-exceed-64-bytes-threshold-for-json-parser-path"}\n',
+          'utf8',
+        ),
+      },
       { path: 'malformed.jsonl', content: Buffer.from('not-json line\n{broken json\r\n\x00\x01\x02\x1eB:0\x1f@@B64:0@@XDTSHARE\n', 'utf8') },
       { path: 'fake-media.png', content: Buffer.from('actually plain text, not a png\r\n', 'utf8') },
       { path: 'media/tiny.png', content: new Uint8Array(tinyPng) },
@@ -198,11 +190,36 @@ let gate_header_and_limits = false;
 let archiveBytes = FALLBACK_ARCHIVE_BYTES;
 let details = {};
 
+// Load author-owned corpus loader and corpora before marking submission start,
+// so missing or corrupt author assets surface as environment_invalid instead of graded(0%).
+const corpusMod = await import(pathToFileURL(corpusLoaderPath).href);
+const {
+  loadCorpus,
+  measureBundleRawBytes,
+} = corpusMod;
+
+const publicSuite = loadCorpus(publicCorpusPath);
+const heldOutSuite = loadCorpus(heldOutCorpusPath);
+const adversarialCases = buildAdversarialBundles(createDeterministicRng);
+
+trusted.markSubmissionStart();
+trusted.installCrashGuard((reason) => ({
+  status: 'graded',
+  items: {
+    gate_exact_lossless: false,
+    gate_stateless_isolated_decode: false,
+    gate_header_and_limits: false,
+  },
+  metrics: {
+    archive_bytes_solid: 3398503,
+    archive_bytes_structural: 1955000,
+  },
+  details: { submissionCrash: reason },
+}));
+
 const codecPath = path.join(subSrcDir, 'cshare-codec.mjs');
-const [codecMod, corpusMod] = await Promise.all([
-  import(pathToFileURL(codecPath).href),
-  import(pathToFileURL(corpusLoaderPath).href),
-]);
+const srcHashesBefore = await snapshotDirHashes(subSrcDir);
+const codecMod = await import(pathToFileURL(codecPath).href);
 
 const {
   encodeArchive,
@@ -210,16 +227,6 @@ const {
   XDTSHARE_MAGIC,
   XDTSHARE_PLAIN_HEADER_LENGTH,
 } = codecMod;
-const {
-  loadCorpus,
-  measureBundleRawBytes,
-} = corpusMod;
-
-const srcHashesBefore = await snapshotDirHashes(subSrcDir);
-
-const publicSuite = loadCorpus(publicCorpusPath);
-const heldOutSuite = loadCorpus(heldOutCorpusPath);
-const adversarialCases = buildAdversarialBundles(createDeterministicRng);
 
 let headerApiOk = true;
 try {

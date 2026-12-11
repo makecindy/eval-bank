@@ -61,11 +61,23 @@ export class SseTranslator {
   }
 
   _drainDeferred(out, force) {
+    let forcedOutputIndex = null;
     for (;;) {
       if (this.deferred.length === 0) return;
       let idx = -1;
       if (force) {
-        idx = 0;
+        const target = forcedOutputIndex !== null ? forcedOutputIndex : this.openOutputIndex;
+        if (target !== null) {
+          idx = this.deferred.findIndex((ev) => {
+            const e = asRecord(ev);
+            return typeof e.output_index === 'number' && e.output_index === target;
+          });
+        }
+        if (idx < 0) {
+          idx = 0;
+          const head = asRecord(this.deferred[0]);
+          forcedOutputIndex = typeof head.output_index === 'number' ? head.output_index : null;
+        }
       } else {
         for (let i = 0; i < this.deferred.length; i += 1) {
           const e = asRecord(this.deferred[i]);

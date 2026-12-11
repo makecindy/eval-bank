@@ -30,6 +30,11 @@ const {
   runSimulation,
 } = simMod;
 
+// Load author-owned benchmark profiles before enabling the submission crash guard,
+// so missing or corrupt author fixtures report environment_invalid instead of graded(0%).
+const { PUBLIC_PROFILES, aggregateMetrics } = await import(pathToFileURL(PUBLIC_BENCH_PATH).href);
+const HELDOUT_PROFILES = JSON.parse(await fs.readFile(path.join(HERE, 'heldout', 'heldout-profiles.json'), 'utf8'));
+
 trusted.markSubmissionStart();
 trusted.installCrashGuard((reason) => ({
   status: 'graded',
@@ -55,13 +60,7 @@ if (typeof createRelaySender !== 'function' || typeof createPeerReceiver !== 'fu
   throw new Error('src/transport.mjs must export createRelaySender and createPeerReceiver');
 }
 
-const { PUBLIC_PROFILES, aggregateMetrics } = await import(pathToFileURL(PUBLIC_BENCH_PATH).href);
-
 const KiB = 1024;
-
-// 4 unseen real relay links (different app instances and controllers from the public ones)
-// produce the 3 scored metrics.
-const HELDOUT_PROFILES = JSON.parse(await fs.readFile(path.join(HERE, 'heldout', 'heldout-profiles.json'), 'utf8'));
 
 // Synthetic stress links (reordering, duplication, bursty loss, policers) from v1: gates only.
 const STRESS_PROFILES = [

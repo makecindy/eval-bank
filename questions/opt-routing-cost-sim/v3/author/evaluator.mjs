@@ -32,28 +32,6 @@ if (!subSrcDir) {
   throw new Error('Usage: node evaluator.mjs <subSrcDir>');
 }
 
-trusted.markSubmissionStart();
-trusted.installCrashGuard((reason) => ({
-  status: 'graded',
-  items: {
-    gate_all_served: false,
-    gate_tier_floor: false,
-    gate_latency_sla: false,
-    gate_causal_and_fast: false,
-  },
-  metrics: {
-    total_cost_usd_basic: 801,
-    total_cost_usd_frontier: 275,
-  },
-  details: { submissionCrash: reason },
-}));
-
-const routerMod = await import(pathToFileURL(path.join(subSrcDir, 'router.mjs')).href);
-const { createCostRouter } = routerMod;
-if (typeof createCostRouter !== 'function') {
-  throw new Error('src/router.mjs must export createCostRouter(poolConfig)');
-}
-
 // Unseen held-out 14-day traces with varied weekday/weekend phases, burst schedules,
 // staggered 7d reset offsets, session gap mixtures, and mid-week provider outages.
 const HELD_OUT_SCENARIOS = [
@@ -132,6 +110,37 @@ const HELD_OUT_SCENARIOS = [
 const MAX_SIM_RUNTIME_MS = 4000;
 const MAX_P99_STALL_MS = 3000;
 const MAX_FAILED_ATTEMPT_RATE = 0.02;
+
+// Pre-generate all author-owned workloads before marking submission start,
+// so any generator or author asset failure reports environment_invalid.
+const poolConfig = createDefaultPoolConfig();
+const unitDeterminismWl = generateWorkload({ ...PUBLIC_SCENARIOS[0], demandMultiplier: 0.08, poolConfig });
+const prebuiltScenarios = [
+  { ...PUBLIC_SCENARIOS[0], split: 'public' },
+  ...HELD_OUT_SCENARIOS.map((s) => ({ ...s, split: 'heldout' })),
+].map((sc) => ({ sc, workload: generateWorkload({ ...sc, poolConfig }) }));
+
+trusted.markSubmissionStart();
+trusted.installCrashGuard((reason) => ({
+  status: 'graded',
+  items: {
+    gate_all_served: false,
+    gate_tier_floor: false,
+    gate_latency_sla: false,
+    gate_causal_and_fast: false,
+  },
+  metrics: {
+    total_cost_usd_basic: 801,
+    total_cost_usd_frontier: 275,
+  },
+  details: { submissionCrash: reason },
+}));
+
+const routerMod = await import(pathToFileURL(path.join(subSrcDir, 'router.mjs')).href);
+const { createCostRouter } = routerMod;
+if (typeof createCostRouter !== 'function') {
+  throw new Error('src/router.mjs must export createCostRouter(poolConfig)');
+}
 
 function runUnitEdgeCases() {
   const poolConfig = createDefaultPoolConfig();
@@ -246,9 +255,8 @@ function runUnitEdgeCases() {
 
   // 5. Determinism across two independent router instances on identical workload
   {
-    const wl = generateWorkload({ ...PUBLIC_SCENARIOS[0], demandMultiplier: 0.08, poolConfig });
-    const r1 = runSimulation({ workload: wl, poolConfig, createRouter: createCostRouter, freezeCtx: true });
-    const r2 = runSimulation({ workload: wl, poolConfig, createRouter: createCostRouter, freezeCtx: true });
+    const r1 = runSimulation({ workload: unitDeterminismWl, poolConfig, createRouter: createCostRouter, freezeCtx: true });
+    const r2 = runSimulation({ workload: unitDeterminismWl, poolConfig, createRouter: createCostRouter, freezeCtx: true });
     assert.equal(r1.totalCostUsd, r2.totalCostUsd, 'determinism: cost differs between identical runs');
     assert.equal(r1.servedTurns, r2.servedTurns, 'determinism: servedTurns differs');
     assert.equal(r1.failedAttempts, r2.failedAttempts, 'determinism: failedAttempts differs');
@@ -264,12 +272,7 @@ try {
   errors.push(`unit: ${err.message}`);
 }
 
-const poolConfig = createDefaultPoolConfig();
 const traceResults = [];
-const allScenarios = [
-  { ...PUBLIC_SCENARIOS[0], split: 'public' },
-  ...HELD_OUT_SCENARIOS.map((s) => ({ ...s, split: 'heldout' })),
-];
 
 let allServed = unitEdgeCasesOk;
 let allTierFloor = unitEdgeCasesOk;
@@ -278,9 +281,8 @@ let allCausalAndFast = unitEdgeCasesOk;
 let heldOutCostSum = 0;
 let heldOutCount = 0;
 
-for (const sc of allScenarios) {
+for (const { sc, workload } of prebuiltScenarios) {
   try {
-    const workload = generateWorkload({ ...sc, poolConfig });
     const res = runSimulation({
       workload,
       poolConfig,
