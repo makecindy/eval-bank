@@ -1,0 +1,160 @@
+name: Publish Eval Bank Release
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "suites/cindy-eval-*.json"
+      - "versions.json"
+      - "scripts/build-online-release.py"
+      - "scripts/test-build-online-release.py"
+      - ".github/workflows/publish-eval-bank-release.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "suites/cindy-eval-*.json"
+      - "versions.json"
+      - "scripts/build-online-release.py"
+      - ".github/workflows/publish-eval-bank-release.yml"
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: "Optional suite path (e.g. suites/cindy-eval-v4-20261212.json). Leave empty to publish any unpublished suites."
+        required: false
+        default: ""
+      dispatch_plugins:
+        description: "Trigger downstream makecindy/cindy-official-plugins sync (requires PLUGINS_SYNC_TOKEN secret)"
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-eval-bank-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify online release builder and suite manifests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Run build-online-release self-test
+        run: python3 scripts/test-build-online-release.py
+
+  publish:
+    name: Build and publish online eval bank releases
+    needs: verify
+    runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Build and publish missing suite releases
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_SHA: ${{ github.sha }}
+          INPUT_SUITE: ${{ inputs.suite }}
+        run: |
+          set -euo pipefail
+
+          suites=()
+          if [[ -n "${INPUT_SUITE}" ]]; then
+            if [[ ! "${INPUT_SUITE}" =~ ^suites/cindy-eval-[A-Za-z0-9._-]+\.json$ || ! -f "${INPUT_SUITE}" ]]; then
+              echo "::error::Requested suite path must match suites/cindy-eval-*.json and exist: ${INPUT_SUITE}"
+              exit 1
+            fi
+            suites+=("${INPUT_SUITE}")
+          else
+            while IFS= read -r f; do
+              [[ -n "${f}" ]] && suites+=("${f}")
+            done < <(find suites -maxdepth 1 -type f -name 'cindy-eval-v*.json' | sort -V)
+          fi
+
+          published_tag=""
+          published_url=""
+          published_sha=""
+
+          for suite_file in "${suites[@]}"; do
+            tag="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["id"])' "${suite_file}")"
+            http_status="$({ gh api -i "repos/${GITHUB_REPOSITORY}/releases/tags/${tag}" 2>&1 || true; } | awk 'toupper($1) ~ /^HTTP\// { code=$2 } END { print code }')"
+            if [[ "${http_status}" == "200" ]]; then
+              echo "Release ${tag} already exists; keeping immutable release untouched."
+              continue
+            fi
+            if [[ "${http_status}" != "404" ]]; then
+              echo "::error::Unexpected HTTP status (${http_status:-empty}) checking release ${tag}"
+              exit 1
+            fi
+
+            out_dir="${RUNNER_TEMP}/release-${tag}"
+            notes_file="${RUNNER_TEMP}/notes-${tag}.md"
+            rm -rf "${out_dir}" "${notes_file}"
+
+            echo "Building online release assets for ${suite_file} (${tag})..."
+            summary_json="$(python3 scripts/build-online-release.py "${suite_file}" "${out_dir}" \
+              --repo "${GITHUB_REPOSITORY}" --tag "${tag}" --notes-out "${notes_file}")"
+            echo "${summary_json}"
+
+            index_url="$(python3 -c 'import json, sys; print(json.loads(sys.argv[1])["indexUrl"])' "${summary_json}")"
+            index_sha="$(python3 -c 'import json, sys; print(json.loads(sys.argv[1])["indexSha256"])' "${summary_json}")"
+            title="$(python3 -c 'import re, sys; t=sys.argv[1]; m=re.match(r"^cindy-eval-(v\d+)-(\d{4})(\d{2})(\d{2})$", t); print(f"Cindy 实战题库 {m.group(1)}（跨平台） · {m.group(2)}-{m.group(3)}-{m.group(4)}" if m else t)' "${tag}")"
+
+            shopt -s nullglob
+            assets=("${out_dir}/index.json" "${out_dir}"/*.zip)
+            shopt -u nullglob
+
+            gh release create "${tag}" "${assets[@]}" \
+              -R "${GITHUB_REPOSITORY}" \
+              --target "${GITHUB_SHA}" \
+              --title "${title}" \
+              --notes-file "${notes_file}"
+
+            published_tag="${tag}"
+            published_url="${index_url}"
+            published_sha="${index_sha}"
+          done
+
+          {
+            echo "tag=${published_tag}"
+            echo "index_url=${published_url}"
+            echo "index_sha256=${published_sha}"
+          } >> "${GITHUB_OUTPUT}"
+
+      - name: Notify cindy-official-plugins for immediate sync
+        if: steps.release.outputs.tag != '' && (github.event_name != 'workflow_dispatch' || inputs.dispatch_plugins == true)
+        env:
+          PLUGINS_SYNC_TOKEN: ${{ secrets.PLUGINS_SYNC_TOKEN }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+          INDEX_URL: ${{ steps.release.outputs.index_url }}
+          INDEX_SHA256: ${{ steps.release.outputs.index_sha256 }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${PLUGINS_SYNC_TOKEN}" ]]; then
+            echo "PLUGINS_SYNC_TOKEN secret is not configured; skipping instant repository_dispatch."
+            echo "makecindy/cindy-official-plugins scheduled sync-eval-bank.yml will pick up ${RELEASE_TAG} automatically."
+            exit 0
+          fi
+          payload="$(python3 -c 'import json, os; print(json.dumps({"event_type":"eval-bank-release","client_payload":{"tag":os.environ["RELEASE_TAG"],"indexUrl":os.environ["INDEX_URL"],"indexSha256":os.environ["INDEX_SHA256"]}}))')"
+          GH_TOKEN="${PLUGINS_SYNC_TOKEN}" gh api \
+            -X POST \
+            repos/makecindy/cindy-official-plugins/dispatches \
+            --input - <<< "${payload}"
+          echo "Dispatched eval-bank-release (${RELEASE_TAG}) to makecindy/cindy-official-plugins."
