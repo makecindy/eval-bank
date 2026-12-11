@@ -1,0 +1,61 @@
+{
+  "id": "opt-device-link-delta-sync",
+  "revision": "v4",
+  "scoringVersion": "metric-v1",
+  "title": "跨设备 RPC 结构化增量同步与冷缓存调和优化",
+  "status": "calibrated",
+  "changeNote": "v4: keeps v3's exact real phone recordings (162 public / 164 held-out reads) and parity/isolation/drift gates, replaces the single log curve (where frontier persistent protocols already saturated 66.7 KB at 100%) with a 2-tier piecewise log curve (1/3 basic: 447,183 -> 180,000 B; 2/3 deep: 180,000 -> 52,000 B), upgrades reference with string splice diffs, work-details cold caching, persisted warm snapshots, and canonical preset-dict deflate so calibration clears 0.51+, and adds the v4 submission-crash guard.",
+  "environment": "any",
+  "sourceRepo": "https://github.com/makecindy/cindy",
+  "sourceLicense": "Apache-2.0",
+  "sourceCommit": "28492cd2439300c7e461c742091cbd85f4d157e7",
+  "graderCommand": [
+    "python3",
+    "-B",
+    "author/grade.py",
+    "{candidateRoot}",
+    "{outputJson}"
+  ],
+  "groups": [
+    {
+      "id": "wire_basic",
+      "weight": "1/3",
+      "mode": "metric",
+      "gate": [
+        "gate_exact_json_parity",
+        "gate_process_isolation",
+        "gate_reconnect_and_drift",
+        "gate_wire_sanity"
+      ],
+      "metric": {
+        "id": "total_wire_bytes_basic",
+        "label": "Held-out wire bytes (basic tier: 447 KB -> 180 KB)",
+        "unit": "B",
+        "direction": "lower",
+        "baseline": 447183,
+        "target": 180000,
+        "scale": "log"
+      }
+    },
+    {
+      "id": "wire_deep",
+      "weight": "2/3",
+      "mode": "metric",
+      "gate": [
+        "gate_exact_json_parity",
+        "gate_process_isolation",
+        "gate_reconnect_and_drift",
+        "gate_wire_sanity"
+      ],
+      "metric": {
+        "id": "total_wire_bytes_deep",
+        "label": "Held-out wire bytes (deep tier: 180 KB -> 52 KB)",
+        "unit": "B",
+        "direction": "lower",
+        "baseline": 180000,
+        "target": 52000,
+        "scale": "log"
+      }
+    }
+  ]
+}

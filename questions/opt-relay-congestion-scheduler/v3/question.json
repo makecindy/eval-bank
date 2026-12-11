@@ -1,0 +1,81 @@
+{
+  "id": "opt-relay-congestion-scheduler",
+  "revision": "v3",
+  "scoringVersion": "metric-v1",
+  "title": "共享中继弱网拥塞调度、抢占式分片与选择性重传优化",
+  "status": "calibrated",
+  "changeNote": "v3: keeps v2's exact real relay links, stress gates, and physical-bound scoring targets (already well-spread from 0% baseline to ~86% frontier), and adds the v4 authenticated submission-crash guard so candidate syntax/import/runtime crashes or timeouts grade cleanly as 0 instead of environment_invalid.",
+  "environment": "any",
+  "sourceRepo": "https://github.com/makecindy/cindy",
+  "sourceLicense": "Apache-2.0",
+  "sourceCommit": "28492cd2439300c7e461c742091cbd85f4d157e7",
+  "graderCommand": [
+    "python3",
+    "-B",
+    "author/grade.py",
+    "{candidateRoot}",
+    "{outputJson}"
+  ],
+  "groups": [
+    {
+      "id": "interactive_latency",
+      "weight": "1/2",
+      "mode": "metric",
+      "gate": [
+        "gate_exact_delivery",
+        "gate_zero_interactive_drops",
+        "gate_peer_fairness",
+        "gate_wire_isolation"
+      ],
+      "metric": {
+        "id": "interactive_p99_ms",
+        "label": "Held-out real links: interactive P99 latency (geomean)",
+        "unit": "ms",
+        "direction": "lower",
+        "baseline": 26875,
+        "target": 980,
+        "scale": "log"
+      }
+    },
+    {
+      "id": "wire_efficiency",
+      "weight": "1/4",
+      "mode": "metric",
+      "gate": [
+        "gate_exact_delivery",
+        "gate_zero_interactive_drops",
+        "gate_peer_fairness",
+        "gate_wire_isolation"
+      ],
+      "metric": {
+        "id": "wire_overhead_pct",
+        "label": "Held-out real links: total wire overhead",
+        "unit": "%",
+        "direction": "lower",
+        "baseline": 181.4,
+        "target": 4.7,
+        "scale": "log"
+      }
+    },
+    {
+      "id": "bulk_throughput",
+      "weight": "1/4",
+      "mode": "metric",
+      "gate": [
+        "gate_exact_delivery",
+        "gate_zero_interactive_drops",
+        "gate_peer_fairness",
+        "gate_wire_isolation"
+      ],
+      "metric": {
+        "id": "bulk_goodput_pct",
+        "label": "Held-out real links: bulk bottleneck goodput",
+        "unit": "%",
+        "direction": "higher",
+        "baseline": 42.98,
+        "target": 90,
+        "scale": "linear"
+      }
+    }
+  ]
+}

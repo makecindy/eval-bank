@@ -1,0 +1,495 @@
+/**
+ * Reference OpenAI Responses SSE/JSON -> Anthropic Messages SSE stateful translator.
+ */
+import { mapUsage } from './usage.mjs';
+
+function asRecord(v) {
+  return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+}
+
+const DEFERRABLE_TYPES = new Set([
+  'response.output_item.added',
+  'response.output_text.delta',
+  'response.reasoning_summary_text.delta',
+  'response.function_call_arguments.delta',
+  'response.output_item.done',
+]);
+
+export class SseTranslator {
+  constructor(model = '', serviceTier = undefined, reasoningNamespace = undefined) {
+    this.model = typeof model === 'string' ? model : '';
+    this.serviceTier = serviceTier;
+    this.modelPinned = this.model.length > 0;
+    const slash = this.model.indexOf('/');
+    this.signaturePrefix =
+      reasoningNamespace !== undefined ? reasoningNamespace : slash > 0 ? this.model.slice(0, slash + 1) : '';
+    this.messageStarted = false;
+    this.finished = false;
+    this.nextBlockIndex = 0;
+    this.hasToolUse = false;
+    this.blocks = new Map();
+    this.openOutputIndex = null;
+    this.deferred = [];
+  }
+
+  _openBlockIsUninterruptible() {
+    if (this.openOutputIndex === null) return false;
+    const kind = this.blocks.get(this.openOutputIndex)?.kind;
+    return kind === 'function_call' || kind === 'thinking';
+  }
+
+  push(ev) {
+    if (this.finished) return [];
+    const e = asRecord(ev);
+    const type = typeof e.type === 'string' ? e.type : '';
+    const out = [];
+
+    if (this._shouldDefer(e, type)) {
+      this.deferred.push(ev);
+      return out;
+    }
+    this._handleEvent(e, type, out);
+    this._drainDeferred(out, false);
+    return out;
+  }
+
+  _shouldDefer(e, type) {
+    if (!DEFERRABLE_TYPES.has(type)) return false;
+    if (!this._openBlockIsUninterruptible()) return false;
+    const outputIndex = typeof e.output_index === 'number' ? e.output_index : null;
+    return outputIndex !== this.openOutputIndex;
+  }
+
+  _drainDeferred(out, force) {
+    let forcedOutputIndex = null;
+    for (;;) {
+      if (this.deferred.length === 0) return;
+      let idx = -1;
+      if (force) {
+        const target = forcedOutputIndex !== null ? forcedOutputIndex : this.openOutputIndex;
+        if (target !== null) {
+          idx = this.deferred.findIndex((ev) => {
+            const e = asRecord(ev);
+            return typeof e.output_index === 'number' && e.output_index === target;
+          });
+        }
+        if (idx < 0) {
+          idx = 0;
+          const head = asRecord(this.deferred[0]);
+          forcedOutputIndex = typeof head.output_index === 'number' ? head.output_index : null;
+        }
+      } else {
+        for (let i = 0; i < this.deferred.length; i += 1) {
+          const e = asRecord(this.deferred[i]);
+          if (!this._shouldDefer(e, typeof e.type === 'string' ? e.type : '')) {
+            idx = i;
+            break;
+          }
+        }
+        if (idx < 0) return;
+      }
+      const e = asRecord(this.deferred.splice(idx, 1)[0]);
+      this._handleEvent(e, typeof e.type === 'string' ? e.type : '', out);
+    }
+  }
+
+  _handleEvent(e, type, out) {
+    if (this.finished) return;
+    if (!type && e.error && typeof e.error === 'object' && !Array.isArray(e.error)) {
+      this._onFailed(e, out);
+      return;
+    }
+    switch (type) {
+      case 'response.created':
+      case 'response.in_progress':
+        this._ensureMessageStart(e, out);
+        break;
+      case 'response.output_item.added':
+        this._onItemAdded(e, out);
+        break;
+      case 'response.output_text.delta':
+        this._onTextDelta(e, out);
+        break;
+      case 'response.reasoning_summary_text.delta':
+        this._onReasoningSummaryDelta(e, out);
+        break;
+      case 'response.function_call_arguments.delta':
+        this._onFunctionArgsDelta(e, out);
+        break;
+      case 'response.output_item.done':
+        this._onItemDone(e, out);
+        break;
+      case 'response.completed':
+      case 'response.incomplete':
+        this._onCompleted(e, out);
+        break;
+      case 'response.failed':
+      case 'error':
+        this._onFailed(e, out);
+        break;
+      default:
+        break;
+    }
+  }
+
+  fail(message) {
+    if (this.finished) return [];
+    const out = [];
+    this._emitFailure(message, out);
+    return out;
+  }
+
+  finish() {
+    if (this.finished) return [];
+    return this.fail('upstream stream ended before response.completed (stream_truncated)');
+  }
+
+  pushJson(raw) {
+    if (this.finished) return [];
+    const response = asRecord(raw);
+    if (Object.keys(response).length === 0) {
+      return this.fail('upstream returned an invalid Responses JSON object');
+    }
+    if (response.status === 'failed' || response.error) {
+      return this.push({ type: 'response.failed', response });
+    }
+    if (response.status !== 'completed' && response.status !== 'incomplete') {
+      return this.fail('upstream returned a non-terminal Responses JSON object');
+    }
+
+    const out = [];
+    out.push(...this.push({ type: 'response.created', response }));
+    const output = Array.isArray(response.output) ? response.output : [];
+    for (let outputIndex = 0; outputIndex < output.length; outputIndex += 1) {
+      const item = asRecord(output[outputIndex]);
+      const itemType = typeof item.type === 'string' ? item.type : '';
+      out.push(...this.push({ type: 'response.output_item.added', output_index: outputIndex, item }));
+
+      if (itemType === 'message') {
+        const content = Array.isArray(item.content) ? item.content : [];
+        for (const partValue of content) {
+          const part = asRecord(partValue);
+          if (part.type === 'output_text' && typeof part.text === 'string') {
+            out.push(...this.push({ type: 'response.output_text.delta', output_index: outputIndex, delta: part.text }));
+          }
+        }
+      } else if (itemType === 'reasoning') {
+        const summary = Array.isArray(item.summary) ? item.summary : [];
+        for (const partValue of summary) {
+          const part = asRecord(partValue);
+          if (part.type === 'summary_text' && typeof part.text === 'string') {
+            out.push(
+              ...this.push({ type: 'response.reasoning_summary_text.delta', output_index: outputIndex, delta: part.text }),
+            );
+          }
+        }
+      } else if (itemType === 'function_call' && typeof item.arguments === 'string') {
+        out.push(
+          ...this.push({
+            type: 'response.function_call_arguments.delta',
+            output_index: outputIndex,
+            delta: item.arguments,
+          }),
+        );
+      }
+
+      out.push(...this.push({ type: 'response.output_item.done', output_index: outputIndex, item }));
+    }
+
+    const status = response.status === 'incomplete' ? 'response.incomplete' : 'response.completed';
+    out.push(...this.push({ type: status, response }));
+    return out;
+  }
+
+  _ensureMessageStart(e, out) {
+    if (this.messageStarted) return;
+    const resp = asRecord(e.response);
+    const id = typeof resp.id === 'string' && resp.id ? resp.id : `msg_${Date.now()}`;
+    if (!this.modelPinned && typeof resp.model === 'string' && resp.model) {
+      this.model = resp.model;
+    }
+    this.messageStarted = true;
+    out.push({
+      event: 'message_start',
+      data: {
+        type: 'message_start',
+        message: {
+          id,
+          type: 'message',
+          role: 'assistant',
+          model: this.model,
+          content: [],
+          stop_reason: null,
+          stop_sequence: null,
+          usage: {
+            input_tokens: 0,
+            output_tokens: 0,
+            cache_read_input_tokens: 0,
+            cache_creation_input_tokens: 0,
+            ...(this.serviceTier !== undefined ? { service_tier: this.serviceTier } : {}),
+          },
+        },
+      },
+    });
+  }
+
+  _closeOpenBlockForOtherItem(outputIndex, out) {
+    if (this.openOutputIndex === null || this.openOutputIndex === outputIndex) return;
+    const st = this.blocks.get(this.openOutputIndex);
+    if (st && st.opened) {
+      out.push({ event: 'content_block_stop', data: { type: 'content_block_stop', index: st.blockIndex } });
+      st.opened = false;
+    }
+    this.openOutputIndex = null;
+  }
+
+  _onItemAdded(e, out) {
+    this._ensureMessageStart(e, out);
+    const outputIndex = typeof e.output_index === 'number' ? e.output_index : this.blocks.size;
+    if (this.blocks.has(outputIndex)) return;
+    const item = asRecord(e.item);
+    const itemType = typeof item.type === 'string' ? item.type : '';
+
+    if (itemType === 'reasoning') {
+      this.blocks.set(outputIndex, { blockIndex: -1, kind: 'thinking', opened: false });
+    } else if (itemType === 'message') {
+      this.blocks.set(outputIndex, { blockIndex: -1, kind: 'message', opened: false });
+    } else if (itemType === 'function_call') {
+      this._closeOpenBlockForOtherItem(outputIndex, out);
+      const blockIndex = this.nextBlockIndex++;
+      this.blocks.set(outputIndex, { blockIndex, kind: 'function_call', opened: true, argsSent: 0 });
+      this.openOutputIndex = outputIndex;
+      this.hasToolUse = true;
+      out.push({
+        event: 'content_block_start',
+        data: {
+          type: 'content_block_start',
+          index: blockIndex,
+          content_block: {
+            type: 'tool_use',
+            id: typeof item.call_id === 'string' ? item.call_id : String(item.id ?? `call_${blockIndex}`),
+            name: typeof item.name === 'string' ? item.name : '',
+            input: {},
+          },
+        },
+      });
+    }
+  }
+
+  _onTextDelta(e, out) {
+    const outputIndex = typeof e.output_index === 'number' ? e.output_index : -1;
+    const st = this.blocks.get(outputIndex);
+    const delta = typeof e.delta === 'string' ? e.delta : '';
+    if (!st || st.kind !== 'message' || !delta) return;
+    if (!st.opened) {
+      const pending = (st.pending ?? '') + delta;
+      if (pending.trim().length === 0) {
+        st.pending = pending;
+        return;
+      }
+      st.pending = undefined;
+      this._closeOpenBlockForOtherItem(outputIndex, out);
+      st.blockIndex = this.nextBlockIndex++;
+      st.opened = true;
+      this.openOutputIndex = outputIndex;
+      out.push({
+        event: 'content_block_start',
+        data: { type: 'content_block_start', index: st.blockIndex, content_block: { type: 'text', text: '' } },
+      });
+      out.push({
+        event: 'content_block_delta',
+        data: { type: 'content_block_delta', index: st.blockIndex, delta: { type: 'text_delta', text: pending } },
+      });
+      return;
+    }
+    out.push({
+      event: 'content_block_delta',
+      data: { type: 'content_block_delta', index: st.blockIndex, delta: { type: 'text_delta', text: delta } },
+    });
+  }
+
+  _onReasoningSummaryDelta(e, out) {
+    const outputIndex = typeof e.output_index === 'number' ? e.output_index : -1;
+    const st = this.blocks.get(outputIndex);
+    const delta = typeof e.delta === 'string' ? e.delta : '';
+    if (!st || st.kind !== 'thinking') return;
+    if (!st.opened) {
+      this._closeOpenBlockForOtherItem(outputIndex, out);
+      this.openOutputIndex = outputIndex;
+      const pending = (st.pending ?? '') + delta;
+      if (pending.trim().length === 0) {
+        st.pending = pending;
+        return;
+      }
+      st.pending = undefined;
+      st.blockIndex = this.nextBlockIndex++;
+      st.opened = true;
+      out.push({
+        event: 'content_block_start',
+        data: { type: 'content_block_start', index: st.blockIndex, content_block: { type: 'thinking', thinking: '' } },
+      });
+      out.push({
+        event: 'content_block_delta',
+        data: { type: 'content_block_delta', index: st.blockIndex, delta: { type: 'thinking_delta', thinking: pending } },
+      });
+      return;
+    }
+    if (!delta) return;
+    out.push({
+      event: 'content_block_delta',
+      data: { type: 'content_block_delta', index: st.blockIndex, delta: { type: 'thinking_delta', thinking: delta } },
+    });
+  }
+
+  _onFunctionArgsDelta(e, out) {
+    const outputIndex = typeof e.output_index === 'number' ? e.output_index : -1;
+    const st = this.blocks.get(outputIndex);
+    const delta = typeof e.delta === 'string' ? e.delta : '';
+    if (!st || st.kind !== 'function_call' || !st.opened || !delta) return;
+    st.argsSent = (st.argsSent ?? 0) + delta.length;
+    out.push({
+      event: 'content_block_delta',
+      data: {
+        type: 'content_block_delta',
+        index: st.blockIndex,
+        delta: { type: 'input_json_delta', partial_json: delta },
+      },
+    });
+  }
+
+  _onItemDone(e, out) {
+    const outputIndex = typeof e.output_index === 'number' ? e.output_index : -1;
+    const st = this.blocks.get(outputIndex);
+    if (!st) return;
+    const item = asRecord(e.item);
+    const rawEncrypted = typeof item.encrypted_content === 'string' ? item.encrypted_content : '';
+    const reasoningItemId = st.kind === 'thinking' && typeof item.id === 'string' ? item.id : '';
+    const encrypted = rawEncrypted
+      ? `${this.signaturePrefix}${reasoningItemId ? `#id=${reasoningItemId}#` : ''}${rawEncrypted}`
+      : '';
+
+    if (st.kind === 'thinking') {
+      if (st.opened) {
+        if (encrypted) {
+          out.push({
+            event: 'content_block_delta',
+            data: {
+              type: 'content_block_delta',
+              index: st.blockIndex,
+              delta: { type: 'signature_delta', signature: encrypted },
+            },
+          });
+        }
+        out.push({ event: 'content_block_stop', data: { type: 'content_block_stop', index: st.blockIndex } });
+        st.opened = false;
+        if (this.openOutputIndex === outputIndex) this.openOutputIndex = null;
+      } else if (encrypted) {
+        this._closeOpenBlockForOtherItem(outputIndex, out);
+        const blockIndex = this.nextBlockIndex++;
+        st.blockIndex = blockIndex;
+        out.push({
+          event: 'content_block_start',
+          data: {
+            type: 'content_block_start',
+            index: blockIndex,
+            content_block: { type: 'redacted_thinking', data: encrypted },
+          },
+        });
+        out.push({ event: 'content_block_stop', data: { type: 'content_block_stop', index: blockIndex } });
+        st.opened = false;
+      }
+      st.pending = undefined;
+      if (this.openOutputIndex === outputIndex) this.openOutputIndex = null;
+    } else if (st.opened) {
+      if (st.kind === 'function_call') {
+        const fullArgs = typeof item.arguments === 'string' ? item.arguments : '';
+        const sent = st.argsSent ?? 0;
+        if (fullArgs.length > sent) {
+          out.push({
+            event: 'content_block_delta',
+            data: {
+              type: 'content_block_delta',
+              index: st.blockIndex,
+              delta: { type: 'input_json_delta', partial_json: fullArgs.slice(sent) },
+            },
+          });
+          st.argsSent = fullArgs.length;
+        }
+      }
+      out.push({ event: 'content_block_stop', data: { type: 'content_block_stop', index: st.blockIndex } });
+      st.opened = false;
+      if (this.openOutputIndex === outputIndex) this.openOutputIndex = null;
+    }
+  }
+
+  _onCompleted(e, out) {
+    if (this.finished) return;
+    this._ensureMessageStart(e, out);
+    this._drainDeferred(out, true);
+    this._closeAllOpenBlocks(out);
+
+    const resp = asRecord(e.response);
+    const usage = mapUsage(resp.usage);
+    const stopReason = this._resolveStopReason(resp);
+    out.push({
+      event: 'message_delta',
+      data: {
+        type: 'message_delta',
+        delta: { stop_reason: stopReason, stop_sequence: null },
+        usage: {
+          input_tokens: usage.input_tokens,
+          output_tokens: usage.output_tokens,
+          cache_read_input_tokens: usage.cache_read_input_tokens,
+          cache_creation_input_tokens: usage.cache_creation_input_tokens,
+          ...(this.serviceTier !== undefined ? { service_tier: this.serviceTier } : {}),
+        },
+      },
+    });
+    out.push({ event: 'message_stop', data: { type: 'message_stop' } });
+    this.finished = true;
+  }
+
+  _onFailed(e, out) {
+    if (this.finished) return;
+    const resp = asRecord(e.response);
+    const err = asRecord(resp.error ?? e.error);
+    const baseMessage = typeof err.message === 'string' && err.message ? err.message : 'upstream response failed';
+    const code =
+      typeof err.code === 'string' && err.code
+        ? err.code
+        : typeof err.type === 'string' && err.type
+          ? err.type
+          : '';
+    const message = code && !baseMessage.includes(code) ? `[${code}] ${baseMessage}` : baseMessage;
+    this._emitFailure(message, out);
+  }
+
+  _emitFailure(message, out) {
+    this._drainDeferred(out, true);
+    this._closeAllOpenBlocks(out);
+    out.push({
+      event: 'error',
+      data: { type: 'error', error: { type: 'api_error', message } },
+    });
+    this.finished = true;
+  }
+
+  _closeAllOpenBlocks(out) {
+    for (const st of this.blocks.values()) {
+      if (st.opened && st.blockIndex >= 0) {
+        out.push({ event: 'content_block_stop', data: { type: 'content_block_stop', index: st.blockIndex } });
+        st.opened = false;
+      }
+    }
+    this.openOutputIndex = null;
+  }
+
+  _resolveStopReason(resp) {
+    const status = typeof resp.status === 'string' ? resp.status : '';
+    if (status === 'incomplete') {
+      const details = asRecord(resp.incomplete_details);
+      if (details.reason === 'max_output_tokens') return 'max_tokens';
+    }
+    return this.hasToolUse ? 'tool_use' : 'end_turn';
+  }
+}

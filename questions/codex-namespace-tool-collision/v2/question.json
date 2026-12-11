@@ -1,0 +1,61 @@
+{
+  "id": "codex-namespace-tool-collision",
+  "revision": "v2",
+  "scoringVersion": "capability-ratio-v1",
+  "title": "Codex Namespace 工具重名消解与响应还原兼容",
+  "status": "calibrated",
+  "changeNote": "v2: eliminates the 20% free baseline score on the unmodified candidate by converting baseline_non_colliding_namespace and baseline_function_arg_repair into a hard non-regression gate (zeroing all capability items on regression) and strengthening logical_apply_patch_conflict_guard with an actual disambiguated mcp__apply_patch + mcp/apply_patch collision case; adds the v4 submission-crash guard.",
+  "environment": "any",
+  "sourceRepo": "https://github.com/makecindy/cindy",
+  "sourceLicense": "Apache-2.0",
+  "sourceCommit": "793ac48b27b5ca2bf648c7bf4d6f3158db324d7b",
+  "graderCommand": [
+    "python3",
+    "-B",
+    "author/grade.py",
+    "{candidateRoot}",
+    "{outputJson}"
+  ],
+  "groups": [
+    {
+      "id": "collision_disambiguation",
+      "weight": "1/3",
+      "mode": "ratio",
+      "items": [
+        "collide_roundtrip_json_sse",
+        "collide_selector_kind_and_apply_patch",
+        "collide_reservations_and_order",
+        "collide_native_schema_repair"
+      ]
+    },
+    {
+      "id": "dotted_custom_alias",
+      "weight": "1/3",
+      "mode": "ratio",
+      "items": [
+        "dotted_custom_restoration",
+        "qualified_custom_alias_restoration",
+        "sse_incremental_custom_aliases",
+        "explicit_coordinate_precedence"
+      ]
+    },
+    {
+      "id": "logical_name_guard",
+      "weight": "1/6",
+      "mode": "ratio",
+      "items": [
+        "logical_apply_patch_conflict_guard",
+        "lowered_custom_self_named_conflict"
+      ]
+    },
+    {
+      "id": "selected_self_named_scrub",
+      "weight": "1/6",
+      "mode": "ratio",
+      "items": [
+        "selected_only_scrub_scope",
+        "inline_namespace_conservative_guard"
+      ]
+    }
+  ]
+}

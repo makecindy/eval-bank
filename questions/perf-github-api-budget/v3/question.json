@@ -1,0 +1,69 @@
+{
+  "id": "perf-github-api-budget",
+  "revision": "v3",
+  "scoringVersion": "metric-v1",
+  "title": "GitHub PR 状态轮询与跟进防限流优化",
+  "status": "calibrated",
+  "changeNote": "v3: fixes the P0 predictable mock-ETag exploit by generating opaque per-run HMAC-SHA256 ETags in both evaluator and public bench, converts the saturated wasted_busy_merged_calls (0) and rate_limit_breaches (0) metrics (which handed out 50% free credit) into hard gates, recalibrates api_quota_points to a 2-tier piecewise curve anchored to the exact honest theoretical lower bound (103 pts; 1/3 log 48000->260, 2/3 linear 260->103), and adds the v4 submission-crash guard.",
+  "environment": "any",
+  "sourceRepo": "https://github.com/makecindy/cindy",
+  "sourceLicense": "Apache-2.0",
+  "sourceCommit": "325a0d39ff60b9caacf434805061802269ada4d1",
+  "graderCommand": [
+    "python3",
+    "-B",
+    "author/grade.py",
+    "{candidateRoot}",
+    "{outputJson}"
+  ],
+  "groups": [
+    {
+      "id": "quota_basic",
+      "weight": "1/3",
+      "mode": "metric",
+      "gate": [
+        "gate_real_updates",
+        "gate_refresh_penetrates",
+        "gate_partial_error_isolation",
+        "gate_auth_401_short_circuit",
+        "gate_account_switch_isolation",
+        "gate_atomic_rate_limit_write",
+        "gate_zero_wasted_calls",
+        "gate_zero_rate_limit_breaches"
+      ],
+      "metric": {
+        "id": "api_quota_points_basic",
+        "label": "48h billable API points (basic tier: 48,000 -> 260)",
+        "unit": "pts",
+        "direction": "lower",
+        "baseline": 48000,
+        "target": 260,
+        "scale": "log"
+      }
+    },
+    {
+      "id": "quota_frontier",
+      "weight": "2/3",
+      "mode": "metric",
+      "gate": [
+        "gate_real_updates",
+        "gate_refresh_penetrates",
+        "gate_partial_error_isolation",
+        "gate_auth_401_short_circuit",
+        "gate_account_switch_isolation",
+        "gate_atomic_rate_limit_write",
+        "gate_zero_wasted_calls",
+        "gate_zero_rate_limit_breaches"
+      ],
+      "metric": {
+        "id": "api_quota_points_frontier",
+        "label": "48h billable API points (frontier tier: 260 -> 103)",
+        "unit": "pts",
+        "direction": "lower",
+        "baseline": 260,
+        "target": 103,
+        "scale": "linear"
+      }
+    }
+  ]
+}
