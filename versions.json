@@ -243,5 +243,75 @@
     "importOnly": false,
     "sourceManifestSha256": "f22a8a40544873a046063f9231367a56530716b996331469f15eada661c186e6",
     "publishedRuntime": true
+  },
+  {
+    "id": "opt-orca-dag-scheduler",
+    "revision": "v1",
+    "importOnly": false,
+    "sourceManifestSha256": "3e736f4e25ef361bc4a85879b386c561c736a2e654f1b9be398c3470ef83f960",
+    "publishedRuntime": true
+  },
+  {
+    "id": "perf-mobile-home-heat",
+    "revision": "v2",
+    "importOnly": false,
+    "sourceManifestSha256": "5e775060743e6b8c5d06dbae4a1798c908b91a675eb750b94346c622944fa6fd",
+    "publishedRuntime": true
+  },
+  {
+    "id": "perf-mcp-hosttools-churn",
+    "revision": "v2",
+    "importOnly": false,
+    "sourceManifestSha256": "8920536065c453964432650dce8c5557fc90237ddb063d5f24311775ffeb96e8",
+    "publishedRuntime": true
+  },
+  {
+    "id": "perf-github-api-budget",
+    "revision": "v3",
+    "importOnly": false,
+    "sourceManifestSha256": "0b38afb9d46d93a4c6a8d460e4203b511d856c60bab7b36b0c56142ea7013399",
+    "publishedRuntime": true
+  },
+  {
+    "id": "codex-namespace-tool-collision",
+    "revision": "v2",
+    "importOnly": false,
+    "sourceManifestSha256": "9792a4ef5077d30de89ead06ec61539de485514aca53ac8187418fedc10ca8fe",
+    "publishedRuntime": true
+  },
+  {
+    "id": "bridge-sse-protocol-fidelity",
+    "revision": "v1",
+    "importOnly": false,
+    "sourceManifestSha256": "84befa49444a02beb4bb1a7367afcd539c5b77db05c6ff83d72f876b2c609f13",
+    "publishedRuntime": true
+  },
+  {
+    "id": "opt-cshare-compression",
+    "revision": "v3",
+    "importOnly": false,
+    "sourceManifestSha256": "d3bc9acab8ec60ef5a8f37c103a6c17b3fdfa3b8671f8beba076f740851b08a5",
+    "publishedRuntime": true
+  },
+  {
+    "id": "opt-device-link-delta-sync",
+    "revision": "v4",
+    "importOnly": false,
+    "sourceManifestSha256": "748b8dcda07cfa2ef251cf4e9aa4c65f7b383a5797c89a7886acf6e223072675",
+    "publishedRuntime": true
+  },
+  {
+    "id": "opt-relay-congestion-scheduler",
+    "revision": "v3",
+    "importOnly": false,
+    "sourceManifestSha256": "782090739dcfa4fdc8937b7465f3aa823634ade6e4f13a26e1d330b93a14c6b1",
+    "publishedRuntime": true
+  },
+  {
+    "id": "opt-routing-cost-sim",
+    "revision": "v3",
+    "importOnly": false,
+    "sourceManifestSha256": "1f8dfa890b0833d03746470d0946ecb051ef6ab5ca65ff075eae99d32e4b7943",
+    "publishedRuntime": true
   }
 ]

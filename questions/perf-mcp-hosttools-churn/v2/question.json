@@ -1,0 +1,97 @@
+{
+  "id": "perf-mcp-hosttools-churn",
+  "revision": "v2",
+  "scoringVersion": "metric-v1",
+  "title": "MCP hostTools 按 provider 复用运行时与编译后严格 Schema 性能优化",
+  "status": "calibrated",
+  "changeNote": "v2: replaces the GC-noisy heap_alloc_kb_per_call metric (which caused rank inversions from V8 GC timing) with the 100% deterministic mcp_server_builds counter from lib/mcp-sdk.mjs, splits call_speedup into a 2-tier curve (1/4 log 1.5->60x + 1/4 linear 60->200x) measured with 11-round trimmed-mean interleaved timing, removes the --expose-gc dependency, and adds the v4 submission-crash guard.",
+  "environment": "any",
+  "sourceRepo": "https://github.com/makecindy/cindy",
+  "sourceLicense": "Apache-2.0",
+  "sourceCommit": "ca8c88794cdbdfaad6950b7f1160bb1b271f2ba4",
+  "graderCommand": [
+    "python3",
+    "-B",
+    "author/grade.py",
+    "{candidateRoot}",
+    "{outputJson}"
+  ],
+  "groups": [
+    {
+      "id": "schema_caching",
+      "weight": "1/4",
+      "mode": "metric",
+      "gate": [
+        "correctness_isolation",
+        "correctness_browser_and_invalidation",
+        "correctness_schema"
+      ],
+      "metric": {
+        "id": "schema_rebuilds",
+        "label": "Strict schema rebuilds (300 calls)",
+        "unit": "builds",
+        "direction": "lower",
+        "baseline": 300,
+        "target": 4,
+        "scale": "log"
+      }
+    },
+    {
+      "id": "server_reuse",
+      "weight": "1/4",
+      "mode": "metric",
+      "gate": [
+        "correctness_isolation",
+        "correctness_browser_and_invalidation",
+        "correctness_schema"
+      ],
+      "metric": {
+        "id": "mcp_server_builds",
+        "label": "Redundant McpServer builds (300 calls)",
+        "unit": "builds",
+        "direction": "lower",
+        "baseline": 300,
+        "target": 0,
+        "scale": "linear"
+      }
+    },
+    {
+      "id": "call_throughput_basic",
+      "weight": "1/4",
+      "mode": "metric",
+      "gate": [
+        "correctness_isolation",
+        "correctness_browser_and_invalidation",
+        "correctness_schema"
+      ],
+      "metric": {
+        "id": "call_speedup_basic",
+        "label": "Host tool call speedup (basic tier: 1.5x -> 60x)",
+        "unit": "×",
+        "direction": "higher",
+        "baseline": 1.5,
+        "target": 60,
+        "scale": "log"
+      }
+    },
+    {
+      "id": "call_throughput_frontier",
+      "weight": "1/4",
+      "mode": "metric",
+      "gate": [
+        "correctness_isolation",
+        "correctness_browser_and_invalidation",
+        "correctness_schema"
+      ],
+      "metric": {
+        "id": "call_speedup_frontier",
+        "label": "Host tool call speedup (frontier tier: 60x -> 200x)",
+        "unit": "×",
+        "direction": "higher",
+        "baseline": 60,
+        "target": 200,
+        "scale": "linear"
+      }
+    }
+  ]
+}

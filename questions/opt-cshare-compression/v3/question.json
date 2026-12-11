@@ -1,0 +1,59 @@
+{
+  "id": "opt-cshare-compression",
+  "revision": "v3",
+  "scoringVersion": "metric-v1",
+  "title": ".cshare 会话归档极限无损压缩优化",
+  "status": "calibrated",
+  "changeNote": "v3: keeps v2's exact 13 public / 13 held-out de-identified real .cshare bundles and lossless/isolation/time gates, replaces the single log curve (where plain solid Brotli-11 took 78.1% for free) with a 2-tier piecewise curve (1/4 log 3,398,503 -> 1,950,000 B for solid compression; 3/4 linear 1,950,000 -> 1,620,000 B for structural/columnar/entropy engineering), moves plain solid Brotli-11 to controls/incomplete (~25%), upgrades reference to columnar JSONL + raw-binary signature pool + solid Brotli-11, and adds the v4 submission-crash guard.",
+  "environment": "any",
+  "sourceRepo": "https://github.com/makecindy/cindy",
+  "sourceLicense": "Apache-2.0",
+  "sourceCommit": "28492cd2439300c7e461c742091cbd85f4d157e7",
+  "graderCommand": [
+    "python3",
+    "-B",
+    "author/grade.py",
+    "{candidateRoot}",
+    "{outputJson}"
+  ],
+  "groups": [
+    {
+      "id": "compression_solid",
+      "weight": "1/4",
+      "mode": "metric",
+      "gate": [
+        "gate_exact_lossless",
+        "gate_stateless_isolated_decode",
+        "gate_header_and_limits"
+      ],
+      "metric": {
+        "id": "archive_bytes_solid",
+        "label": "Held-out .cshare size (solid tier: 3.40 MB -> 1.95 MB)",
+        "unit": "B",
+        "direction": "lower",
+        "baseline": 3398503,
+        "target": 1950000,
+        "scale": "log"
+      }
+    },
+    {
+      "id": "compression_structural",
+      "weight": "3/4",
+      "mode": "metric",
+      "gate": [
+        "gate_exact_lossless",
+        "gate_stateless_isolated_decode",
+        "gate_header_and_limits"
+      ],
+      "metric": {
+        "id": "archive_bytes_structural",
+        "label": "Held-out .cshare size (structural tier: 1.955 MB -> 1.62 MB)",
+        "unit": "B",
+        "direction": "lower",
+        "baseline": 1955000,
+        "target": 1620000,
+        "scale": "linear"
+      }
+    }
+  ]
+}

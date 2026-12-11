@@ -1,0 +1,88 @@
+{
+  "id": "cindy-eval-v4-20261212",
+  "rule": "equal-question-mean-v1",
+  "platform": "any",
+  "description": "Cindy Eval Bank v4 (cross-platform, proportionality-calibrated): 10 deterministic high-ceiling engineering tasks extracted from open-source makecindy/cindy (Apache-2.0). Closes all v3 fairness & scoring defects: (1) universal authenticated submission crash guard across all 10 graders so candidate syntax/runtime crashes grade as 0 instead of environment_invalid; (2) opaque per-run HMAC-SHA256 ETags in perf-github-api-budget@v3 closing ETag forgery + moving zero-waste/zero-breach to hard gates; (3) explicit gateEntered handshake + decoupled per-subsystem gates + 70% sort-speedup reweighting in perf-mobile-home-heat@v2; (4) deterministic mcp_server_builds counter replacing GC-noisy heap_alloc_kb_per_call in perf-mcp-hosttools-churn@v2; (5) 2-tier proportional anti-saturation curves across opt-cshare-compression@v3 (plain Brotli-11 = 25%, deep CM/structure = 50% -> 100%), opt-device-link-delta-sync@v4 (447K -> 180K -> 52K), opt-routing-cost-sim@v3 ($801 -> $275 -> $145 clairvoyant oracle), and zero-free-baseline codex-namespace-tool-collision@v2; (6) replaces V8-ConsString-bugged perf-jsonl-hotpaths and saturated smart-routing-three-tiers with opt-orca-dag-scheduler@v1 and bridge-sse-protocol-fidelity@v1. Pure Node.js >= 20 ESM + Python 3, zero external npm dependencies.",
+  "questions": [
+    {
+      "id": "opt-orca-dag-scheduler",
+      "revision": "v1",
+      "kind": "metric",
+      "sourceModule": "packages/orca-workflow + apps/desktop/src/main/orca",
+      "sourceCommit": "28492cd2439300c7e461c742091cbd85f4d157e7",
+      "manifestSha256": "3e736f4e25ef361bc4a85879b386c561c736a2e654f1b9be398c3470ef83f960"
+    },
+    {
+      "id": "perf-mobile-home-heat",
+      "revision": "v2",
+      "kind": "metric",
+      "sourcePr": "#15544",
+      "sourceCommit": "3a8ae6d6cdf55432f6f99852075a99af19abcfd6",
+      "manifestSha256": "5e775060743e6b8c5d06dbae4a1798c908b91a675eb750b94346c622944fa6fd"
+    },
+    {
+      "id": "perf-mcp-hosttools-churn",
+      "revision": "v2",
+      "kind": "metric",
+      "sourcePr": "#15602",
+      "sourceCommit": "ca8c88794cdbdfaad6950b7f1160bb1b271f2ba4",
+      "manifestSha256": "8920536065c453964432650dce8c5557fc90237ddb063d5f24311775ffeb96e8"
+    },
+    {
+      "id": "perf-github-api-budget",
+      "revision": "v3",
+      "kind": "metric",
+      "sourcePr": "#14157",
+      "sourceCommit": "325a0d39ff60",
+      "manifestSha256": "0b38afb9d46d93a4c6a8d460e4203b511d856c60bab7b36b0c56142ea7013399"
+    },
+    {
+      "id": "codex-namespace-tool-collision",
+      "revision": "v2",
+      "kind": "root-cause",
+      "sourcePr": "#14563",
+      "sourceCommit": "793ac48b",
+      "manifestSha256": "9792a4ef5077d30de89ead06ec61539de485514aca53ac8187418fedc10ca8fe"
+    },
+    {
+      "id": "bridge-sse-protocol-fidelity",
+      "revision": "v1",
+      "kind": "root-cause",
+      "sourceModule": "packages/anthropic-responses-bridge/src/{translate-sse,translate-request,usage}.ts",
+      "sourceCommit": "28492cd2439300c7e461c742091cbd85f4d157e7",
+      "manifestSha256": "84befa49444a02beb4bb1a7367afcd539c5b77db05c6ff83d72f876b2c609f13"
+    },
+    {
+      "id": "opt-cshare-compression",
+      "revision": "v3",
+      "kind": "metric",
+      "sourceModule": "apps/desktop/src/main/session-share/{sessionShareExport,xdtshareFormat.pure}.ts",
+      "sourceCommit": "28492cd2439300c7e461c742091cbd85f4d157e7",
+      "manifestSha256": "d3bc9acab8ec60ef5a8f37c103a6c17b3fdfa3b8671f8beba076f740851b08a5"
+    },
+    {
+      "id": "opt-device-link-delta-sync",
+      "revision": "v4",
+      "kind": "metric",
+      "sourceModule": "packages/device-link/src/{invokeDelta,invokeTransfer,historyViewDelta,sessionMessageReuse}.ts",
+      "sourceCommit": "28492cd2439300c7e461c742091cbd85f4d157e7",
+      "manifestSha256": "748b8dcda07cfa2ef251cf4e9aa4c65f7b383a5797c89a7886acf6e223072675"
+    },
+    {
+      "id": "opt-relay-congestion-scheduler",
+      "revision": "v3",
+      "kind": "metric",
+      "sourceModule": "packages/device-link/src/{congestionSendBudget,invokeScheduler,transport}.ts + packages/agent-net-core/sim/src/lib.rs",
+      "sourceCommit": "28492cd2439300c7e461c742091cbd85f4d157e7",
+      "manifestSha256": "782090739dcfa4fdc8937b7465f3aa823634ade6e4f13a26e1d330b93a14c6b1"
+    },
+    {
+      "id": "opt-routing-cost-sim",
+      "revision": "v3",
+      "kind": "metric",
+      "sourceModule": "apps/desktop/src/main/model-groups/{pick,turnRouting}.ts + provider-group/scheduler.ts + usage/turnCostCalculator.ts",
+      "sourceCommit": "28492cd2439300c7e461c742091cbd85f4d157e7",
+      "manifestSha256": "1f8dfa890b0833d03746470d0946ecb051ef6ab5ca65ff075eae99d32e4b7943"
+    }
+  ]
+}

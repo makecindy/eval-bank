@@ -1,0 +1,61 @@
+{
+  "id": "opt-routing-cost-sim",
+  "revision": "v3",
+  "scoringVersion": "metric-v1",
+  "title": "14 天多账号配额与 Prompt Cache 省钱路由仿真",
+  "status": "calibrated",
+  "changeNote": "v3: keeps v1's exact deterministic 14-day synthetic workload and 4 hard gates (v2 real-trace draft stayed deferred), recalibrates the scoring curve to a 2-tier piecewise linear scale anchored to the true baseline ($801.94 -> 0%) and true clairvoyant rolling-window oracle ($148.45 -> ~98.2%, ceiling $145) instead of the unreachable relaxed-LP $100 floor, and adds the v4 submission-crash guard.",
+  "environment": "any",
+  "sourceRepo": "https://github.com/makecindy/cindy",
+  "sourceLicense": "Apache-2.0",
+  "sourceCommit": "28492cd2439300c7e461c742091cbd85f4d157e7",
+  "graderCommand": [
+    "python3",
+    "-B",
+    "author/grade.py",
+    "{candidateRoot}",
+    "{outputJson}"
+  ],
+  "groups": [
+    {
+      "id": "cost_basic",
+      "weight": "1/3",
+      "mode": "metric",
+      "gate": [
+        "gate_all_served",
+        "gate_tier_floor",
+        "gate_latency_sla",
+        "gate_causal_and_fast"
+      ],
+      "metric": {
+        "id": "total_cost_usd_basic",
+        "label": "Held-out 14d cost (basic tier: $801 -> $275)",
+        "unit": "$",
+        "direction": "lower",
+        "baseline": 801,
+        "target": 275,
+        "scale": "linear"
+      }
+    },
+    {
+      "id": "cost_frontier",
+      "weight": "2/3",
+      "mode": "metric",
+      "gate": [
+        "gate_all_served",
+        "gate_tier_floor",
+        "gate_latency_sla",
+        "gate_causal_and_fast"
+      ],
+      "metric": {
+        "id": "total_cost_usd_frontier",
+        "label": "Held-out 14d cost (frontier tier: $275 -> $145 oracle)",
+        "unit": "$",
+        "direction": "lower",
+        "baseline": 275,
+        "target": 145,
+        "scale": "linear"
+      }
+    }
+  ]
+}

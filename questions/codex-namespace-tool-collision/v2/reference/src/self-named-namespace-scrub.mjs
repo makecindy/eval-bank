@@ -1,0 +1,160 @@
+function isPlainObject(value) {
+  return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
+function collectBareToolSpecs(
+  bareCustomNames,
+  bareFunctionNames,
+  sameNameNamespacedCustomNames,
+  sameNameNamespacedFunctionNames,
+  specs,
+  namespaceToolAllowed,
+) {
+  if (!Array.isArray(specs)) return;
+  for (const spec of specs) {
+    if (!isPlainObject(spec)) continue;
+    if (spec.type === 'namespace' && Array.isArray(spec.tools)) {
+      const namespace = typeof spec.name === 'string' ? spec.name : undefined;
+      for (const inner of spec.tools) {
+        if (!isPlainObject(inner) || typeof inner.name !== 'string') continue;
+        if (namespace !== 'functions' && namespace === inner.name
+          && (!namespaceToolAllowed || namespaceToolAllowed(namespace, inner.name, String(inner.type)))) {
+          if (inner.type === 'custom') sameNameNamespacedCustomNames.add(inner.name);
+          else if (inner.type === 'function') sameNameNamespacedFunctionNames.add(inner.name);
+        }
+        if (namespace === 'functions') {
+          if (inner.type === 'custom') bareCustomNames.add(inner.name);
+          else if (inner.type === 'function') bareFunctionNames.add(inner.name);
+        }
+      }
+      continue;
+    }
+    const nestedFunction = spec.type === 'function' && isPlainObject(spec.function) ? spec.function : undefined;
+    const name = typeof spec.name === 'string' && spec.name.length > 0
+      ? spec.name
+      : typeof nestedFunction?.name === 'string' && nestedFunction.name.length > 0
+        ? nestedFunction.name
+        : undefined;
+    if (!name) continue;
+    const namespace = typeof spec.namespace === 'string' ? spec.namespace : undefined;
+    if (namespace !== 'functions' && namespace === name
+      && (!namespaceToolAllowed || namespaceToolAllowed(namespace, name, String(spec.type)))) {
+      if (spec.type === 'custom') sameNameNamespacedCustomNames.add(name);
+      else if (spec.type === 'function') sameNameNamespacedFunctionNames.add(name);
+    }
+    if (!namespace || namespace === 'functions') {
+      if (spec.type === 'custom') bareCustomNames.add(name);
+      else if (spec.type === 'function') bareFunctionNames.add(name);
+    }
+  }
+}
+
+export function collectSelfNamedNamespaceScrubAuthorization(
+  body,
+  authorizedBareCustomToolNames,
+  authorizedBareFunctionToolNames,
+  originalBody,
+  namespaceToolAllowed,
+) {
+  const bareCustomNames = new Set();
+  const bareFunctionNames = new Set();
+  const sameNameNamespacedCustomNames = new Set();
+  const sameNameNamespacedFunctionNames = new Set();
+  // Lowered catalogs authorize wire spellings; original catalogs retain genuine
+  // same-name namespace collisions that must never be scrubbed into bare calls.
+  for (const catalog of [body, originalBody]) {
+    if (!isPlainObject(catalog)) continue;
+    collectBareToolSpecs(
+      bareCustomNames,
+      bareFunctionNames,
+      sameNameNamespacedCustomNames,
+      sameNameNamespacedFunctionNames,
+      catalog.tools,
+      namespaceToolAllowed,
+    );
+    if (Array.isArray(catalog.input)) {
+      for (const item of catalog.input) {
+        if (
+          isPlainObject(item)
+          && (item.type === 'additional_tools' || item.type === 'tool_search_output')
+        ) {
+          collectBareToolSpecs(
+            bareCustomNames,
+            bareFunctionNames,
+            sameNameNamespacedCustomNames,
+            sameNameNamespacedFunctionNames,
+            item.tools,
+            namespaceToolAllowed,
+          );
+        }
+      }
+    }
+  }
+  const authorizedCustomNames = [...bareCustomNames]
+    .filter(name => authorizedBareCustomToolNames.has(name));
+  const authorizedFunctionNames = new Set([
+    ...authorizedCustomNames,
+    ...[...bareFunctionNames].filter(name => authorizedBareFunctionToolNames.has(name)),
+  ]);
+  return {
+    customToolCallNames: new Set(
+      authorizedCustomNames.filter(name => !sameNameNamespacedCustomNames.has(name)),
+    ),
+    functionCallNames: new Set(
+      [...authorizedFunctionNames].filter(name =>
+        !sameNameNamespacedFunctionNames.has(name) && !sameNameNamespacedCustomNames.has(name)),
+    ),
+  };
+}
+
+export function scrubSelfNamedToolCallNamespace(value, authorization) {
+  if (Array.isArray(value)) {
+    let changed = false;
+    const out = value.map(entry => {
+      const result = scrubSelfNamedToolCallNamespace(entry, authorization);
+      changed ||= result.changed;
+      return result.value;
+    });
+    return changed ? { value: out, changed: true } : { value, changed: false };
+  }
+  if (!isPlainObject(value)) return { value, changed: false };
+  let changed = false;
+  const out = {};
+  for (const [key, entry] of Object.entries(value)) {
+    const result = scrubSelfNamedToolCallNamespace(entry, authorization);
+    out[key] = result.value;
+    changed ||= result.changed;
+  }
+  const authorizedNames = value.type === 'custom_tool_call'
+    ? authorization.customToolCallNames
+    : value.type === 'function_call'
+      ? authorization.functionCallNames
+      : undefined;
+  if (
+    authorizedNames
+    && typeof value.name === 'string'
+    && value.name.length > 0
+    && value.namespace === value.name
+    && authorizedNames.has(value.name)
+  ) {
+    delete out.namespace;
+    changed = true;
+  }
+  return changed ? { value: out, changed: true } : { value, changed: false };
+}
+
+export function scrubSelfNamedToolCallNamespaceInJson(text, authorization) {
+  if (!text.includes('"namespace"')) return text;
+  let payload;
+  try {
+    payload = JSON.parse(text);
+  } catch {
+    return text;
+  }
+  const result = scrubSelfNamedToolCallNamespace(payload, authorization);
+  return result.changed ? JSON.stringify(result.value) : text;
+}
+
+export function createSelfNamedToolCallNamespaceScrubRewrite(authorization) {
+  return payload => scrubSelfNamedToolCallNamespaceInJson(payload, authorization);
+}

@@ -1,0 +1,61 @@
+{
+  "id": "bridge-sse-protocol-fidelity",
+  "revision": "v1",
+  "scoringVersion": "capability-ratio-v1",
+  "title": "Anthropic ↔ Responses 流式桥接协议保真与状态机整流",
+  "status": "calibrated",
+  "changeNote": "v1: authentic Cindy anthropic-responses-bridge streaming & request protocol fidelity question replacing saturated smart-routing-three-tiers; tests 12 interacting deterministic state-machine invariants across UTF-8 SSE framing, single-open-block deferral, lazy non-whitespace block opening, reasoning provenance #id=...# round-trip, usage accounting, truncation/error termination, and pushJson parity; enforces baseline non-regression as an internal hard gate and includes the v4 crash guard.",
+  "environment": "any",
+  "sourceRepo": "https://github.com/makecindy/cindy",
+  "sourceLicense": "Apache-2.0",
+  "sourceCommit": "28492cd2439300c7e461c742091cbd85f4d157e7",
+  "graderCommand": [
+    "python3",
+    "-B",
+    "author/grade.py",
+    "{candidateRoot}",
+    "{outputJson}"
+  ],
+  "groups": [
+    {
+      "id": "sse_wire_framing",
+      "weight": "1/4",
+      "mode": "ratio",
+      "items": [
+        "multibyte_utf8_and_crlf_split",
+        "sse_comments_done_and_eof_flush",
+        "typeless_error_frame_handling"
+      ]
+    },
+    {
+      "id": "single_open_block_and_deferral",
+      "weight": "1/4",
+      "mode": "ratio",
+      "items": [
+        "interleaved_text_split_for_tool_call",
+        "uninterruptible_tool_and_thinking_deferral",
+        "duplicate_item_added_and_args_tail_backfill"
+      ]
+    },
+    {
+      "id": "lazy_blocks_and_reasoning_roundtrip",
+      "weight": "1/4",
+      "mode": "ratio",
+      "items": [
+        "lazy_non_whitespace_block_opening",
+        "thinking_signature_and_redacted_fallback",
+        "request_reasoning_provenance_and_order"
+      ]
+    },
+    {
+      "id": "usage_and_terminal_semantics",
+      "weight": "1/4",
+      "mode": "ratio",
+      "items": [
+        "usage_no_double_count_and_model_pin",
+        "truncated_stream_and_error_termination",
+        "incomplete_max_tokens_and_json_parity"
+      ]
+    }
+  ]
+}

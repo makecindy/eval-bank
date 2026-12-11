@@ -1,0 +1,106 @@
+{
+  "id": "perf-mobile-home-heat",
+  "revision": "v2",
+  "scoringVersion": "metric-v1",
+  "title": "移动端首页高频推送、全量排序与缓存落盘热路径性能优化",
+  "status": "calibrated",
+  "changeNote": "v2: fixes the P0 checkCacheCorrectness 2-microtask gateRelease race (replaced with an explicit gateEntered handshake), decouples the 4 independent subsystem gates so a failure in one subsystem no longer zeroes the other 3, adds the v4 submission-crash guard (preventing candidate ReferenceErrors from becoming environment_invalid), cuts the 3 saturated counter weights from 60% to 30% (1/10 each), elevates home_sort_speedup to 70% on a 2-tier curve (1/5 log 1.5->10x + 1/2 linear 10->38x) with 11-round trimmed-mean interleaved timing.",
+  "environment": "any",
+  "sourceRepo": "https://github.com/makecindy/cindy",
+  "sourceLicense": "Apache-2.0",
+  "sourceCommit": "3a8ae6d6cdf55432f6f99852075a99af19abcfd6",
+  "graderCommand": [
+    "python3",
+    "-B",
+    "author/grade.py",
+    "{candidateRoot}",
+    "{outputJson}"
+  ],
+  "groups": [
+    {
+      "id": "home_presentation_basic",
+      "weight": "1/5",
+      "mode": "metric",
+      "gate": [
+        "correctness_home"
+      ],
+      "metric": {
+        "id": "home_sort_speedup_basic",
+        "label": "Home presentation speedup (basic tier: 1.5x -> 9x)",
+        "unit": "×",
+        "direction": "higher",
+        "baseline": 1.5,
+        "target": 9,
+        "scale": "log"
+      }
+    },
+    {
+      "id": "home_presentation_frontier",
+      "weight": "1/2",
+      "mode": "metric",
+      "gate": [
+        "correctness_home"
+      ],
+      "metric": {
+        "id": "home_sort_speedup_frontier",
+        "label": "Home presentation speedup (frontier tier: 9x -> 36x)",
+        "unit": "×",
+        "direction": "higher",
+        "baseline": 9,
+        "target": 36,
+        "scale": "linear"
+      }
+    },
+    {
+      "id": "cache_writes",
+      "weight": "1/10",
+      "mode": "metric",
+      "gate": [
+        "correctness_cache"
+      ],
+      "metric": {
+        "id": "storage_writes",
+        "label": "Coalesced storage writes",
+        "unit": "writes",
+        "direction": "lower",
+        "baseline": 45,
+        "target": 4,
+        "scale": "log"
+      }
+    },
+    {
+      "id": "schedule_rpc",
+      "weight": "1/10",
+      "mode": "metric",
+      "gate": [
+        "correctness_schedule"
+      ],
+      "metric": {
+        "id": "schedule_rpc_calls",
+        "label": "Schedule index RPC calls",
+        "unit": "calls",
+        "direction": "lower",
+        "baseline": 75,
+        "target": 14,
+        "scale": "log"
+      }
+    },
+    {
+      "id": "widget_activity",
+      "weight": "1/10",
+      "mode": "metric",
+      "gate": [
+        "correctness_activity"
+      ],
+      "metric": {
+        "id": "widget_writes",
+        "label": "Foreground widget writes",
+        "unit": "writes",
+        "direction": "lower",
+        "baseline": 36,
+        "target": 7,
+        "scale": "log"
+      }
+    }
+  ]
+}

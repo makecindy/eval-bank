@@ -1,0 +1,101 @@
+{
+  "id": "opt-orca-dag-scheduler",
+  "revision": "v1",
+  "scoringVersion": "metric-v1",
+  "title": "多 Worker 异构池 Orca DAG 调度与 Prompt Cache 亲和性优化",
+  "status": "calibrated",
+  "changeNote": "v1: authentic Cindy Orca multi-worker DAG scheduling & cost/makespan Pareto optimization problem replacing noisy perf-jsonl-hotpaths; deterministic discrete-event simulator with heterogeneous pools, repo/module prompt-cache warmth, exclusive locks, RPM caps, temporary outages, and dynamic fixups; 2-tier proportional curves anchored to baseline (513s / $51.95 -> 0%) and outage-adjusted Pareto frontier (315s / $14.50).",
+  "environment": "any",
+  "sourceRepo": "https://github.com/makecindy/cindy",
+  "sourceLicense": "Apache-2.0",
+  "sourceCommit": "28492cd2439300c7e461c742091cbd85f4d157e7",
+  "graderCommand": [
+    "python3",
+    "-B",
+    "author/grade.py",
+    "{candidateRoot}",
+    "{outputJson}"
+  ],
+  "groups": [
+    {
+      "id": "makespan_basic",
+      "weight": "1/6",
+      "mode": "metric",
+      "gate": [
+        "gate_dag_integrity",
+        "gate_pool_constraints",
+        "gate_causal_and_isolated",
+        "gate_performance_budget"
+      ],
+      "metric": {
+        "id": "mean_makespan_sec_basic",
+        "label": "Held-out mean makespan (basic tier: 513s -> 415s)",
+        "unit": "s",
+        "direction": "lower",
+        "baseline": 513,
+        "target": 415,
+        "scale": "linear"
+      }
+    },
+    {
+      "id": "makespan_frontier",
+      "weight": "1/3",
+      "mode": "metric",
+      "gate": [
+        "gate_dag_integrity",
+        "gate_pool_constraints",
+        "gate_causal_and_isolated",
+        "gate_performance_budget"
+      ],
+      "metric": {
+        "id": "mean_makespan_sec_frontier",
+        "label": "Held-out mean makespan (frontier tier: 415s -> 315s)",
+        "unit": "s",
+        "direction": "lower",
+        "baseline": 415,
+        "target": 315,
+        "scale": "linear"
+      }
+    },
+    {
+      "id": "cost_basic",
+      "weight": "1/6",
+      "mode": "metric",
+      "gate": [
+        "gate_dag_integrity",
+        "gate_pool_constraints",
+        "gate_causal_and_isolated",
+        "gate_performance_budget"
+      ],
+      "metric": {
+        "id": "mean_cost_usd_basic",
+        "label": "Held-out mean USD cost (basic tier: $51.9 -> $25.0)",
+        "unit": "$",
+        "direction": "lower",
+        "baseline": 51.9,
+        "target": 25.0,
+        "scale": "linear"
+      }
+    },
+    {
+      "id": "cost_frontier",
+      "weight": "1/3",
+      "mode": "metric",
+      "gate": [
+        "gate_dag_integrity",
+        "gate_pool_constraints",
+        "gate_causal_and_isolated",
+        "gate_performance_budget"
+      ],
+      "metric": {
+        "id": "mean_cost_usd_frontier",
+        "label": "Held-out mean USD cost (frontier tier: $25.0 -> $14.5)",
+        "unit": "$",
+        "direction": "lower",
+        "baseline": 25.0,
+        "target": 14.5,
+        "scale": "linear"
+      }
+    }
+  ]
+}
