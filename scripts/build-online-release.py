@@ -203,16 +203,18 @@ def main() -> None:
         )
 
         suite_sha = entry.get("manifestSha256")
-        if suite_sha and suite_sha != manifest_sha:
+        if not isinstance(suite_sha, str) or not HEX64_RE.match(suite_sha):
+            raise ValueError(f"{key}: suite entry must declare a valid 64-hex manifestSha256 (got {suite_sha!r})")
+        if suite_sha != manifest_sha:
             raise ValueError(f"{key}: suite manifestSha256 mismatch ({suite_sha} != {manifest_sha})")
 
         ver_rec = versions_by_key.get(key)
         if not ver_rec:
             raise ValueError(f"{key}: missing entry in versions.json")
-        if ver_rec.get("sourceManifestSha256") != manifest_sha:
+        ver_sha = ver_rec.get("sourceManifestSha256")
+        if not isinstance(ver_sha, str) or not HEX64_RE.match(ver_sha) or ver_sha != manifest_sha:
             raise ValueError(
-                f"{key}: versions.json sourceManifestSha256 mismatch "
-                f"({ver_rec.get('sourceManifestSha256')} != {manifest_sha})"
+                f"{key}: versions.json sourceManifestSha256 mismatch ({ver_sha!r} != {manifest_sha})"
             )
 
         zip_bytes, expanded_bytes = build_deterministic_zip(file_entries)
